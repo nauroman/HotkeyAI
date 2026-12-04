@@ -107,6 +107,8 @@
   .store.soon { background: transparent; color: var(--ink-2); border: 1px dashed var(--strike); cursor: default; }
   :root[data-os="mac"] .get-win, :root[data-os="win"] .get-mac { display: none; }
   :root[data-mas="soon"] .mas-live, :root[data-mas="live"] .mas-soon { display: none; }
+  /* A Mac visitor sees only the Mac buttons in the hero, so the Windows version gets a link under them. */
+  :root:not([data-os="mac"]) .also-win { display: none; }
 
   /* Facts under the install buttons: true statements only. */
   .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); font-size: 15px; color: var(--ink-2); }
@@ -119,6 +121,7 @@
   .hero h1 { font-size: clamp(2.5rem, 5.2vw, 4.25rem); line-height: 1.02; letter-spacing: -.035em; }
   .hero .lead { font-size: clamp(18px, 1.6vw, 20px); color: var(--ink-2); max-width: 31rem; }
   .hero .other-link { font-size: 15px; }
+  .hero .also-win { display: block; margin-bottom: var(--s2); }
   @media (max-width: 960px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s7); padding-block: var(--s7) var(--s8); } }
 
   /* The live draft */
@@ -321,7 +324,7 @@
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Signed and notarized by Apple</li>
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>On the Microsoft Store</li>
         </ul>
-        <a class="other-link" href="#other">Other ways to install</a>
+        <p class="other-link"><span class="also-win">On Windows? <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX">Get HotkeyAI from the Microsoft Store</a></span><a href="#other">Other ways to install</a></p>
       </div>
 
       <div class="desk">
@@ -510,7 +513,7 @@
           <dt>Mac</dt>
           <dd><a href="https://github.com/nauroman/HotkeyAI/releases/download/v1.0/HotkeyAI-1.0.dmg">HotkeyAI-1.0.dmg</a> (1.7 MB): open it and drag HotkeyAI to Applications. It is signed with Developer ID and notarized by Apple. It needs macOS 14 or later, the same as the Mac App Store version, so it doesn't help on an older Mac. It doesn't update itself: get new versions from <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
           <dt>Windows</dt>
-          <dd>There is no direct download yet; HotkeyAI for Windows comes from the Microsoft Store. If your work computer blocks the Store, ask your IT department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).</dd>
+          <dd>There is no direct download yet; HotkeyAI for Windows comes from the <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX">Microsoft Store</a>. If your work computer blocks the Store, ask your IT department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).</dd>
         </dl>
       </div>
       <p class="dl-foot small">Apple Intelligence needs a Mac with Apple silicon and macOS 26 or later. Signing in with ChatGPT needs a ChatGPT Plus or Pro plan. OpenAI, Anthropic and Google bill API keys directly.</p>
@@ -540,7 +543,7 @@
         <div>
           <h3>On Windows</h3>
           <ol>
-            <li><span><b>Install.</b> Get HotkeyAI from the Microsoft Store and open it. The keycap icon appears in the notification area of the taskbar (it may be under <b>^</b>).</span></li>
+            <li><span><b>Install.</b> Get HotkeyAI from the <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX">Microsoft Store</a> and open it. The keycap icon appears in the notification area of the taskbar (it may be under <b>^</b>).</span></li>
             <li><span><b>Connect an AI.</b> Sign in with your ChatGPT Plus or Pro account, or add an OpenAI, Claude or Gemini API key.</span></li>
             <li><span><b>Try it.</b> Type in any text field and press <span class="keys" role="img" aria-label="Windows Alt E"><kbd>Win</kbd><kbd>Alt</kbd><kbd>E</kbd></span>.</span></li>
           </ol>
