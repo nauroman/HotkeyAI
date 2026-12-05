@@ -283,6 +283,15 @@
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2) var(--s5); padding-block: var(--s5) var(--s7); }
   footer a { color: var(--ink-2); }
 
+  /* The WiseRelay credit, as on our other sites: "wiserelay." in white, "ca" in red.
+     On a light page white would vanish, so there "wiserelay." takes the page's ink. */
+  .wiserelay-credit { color: inherit; text-decoration: none; white-space: nowrap; }
+  .wiserelay-credit:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .wiserelay-credit-name { color: var(--ink); }
+  .wiserelay-credit-tld { color: #f00; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wiserelay-credit-name { color: #fff; } }
+  :root[data-theme="dark"] .wiserelay-credit-name { color: #fff; }
+
   /* The hero's promise under the lead, and our other apps as the hero's last row,
      so a visitor sees them on the first screen. On one column they come before the live draft. */
   .hero .wrap { row-gap: var(--s6); }
@@ -641,7 +650,7 @@
 
 <footer>
   <div class="wrap">
-    <span>HotkeyAI · <a href="https://github.com/nauroman/HotkeyAI/blob/main/LICENSE">MIT license</a> · Made with <a href="https://wiserelay.ca">wiserelay.ca</a></span>
+    <span>HotkeyAI · <a href="https://github.com/nauroman/HotkeyAI/blob/main/LICENSE">MIT license</a> · <a class="wiserelay-credit" href="https://wiserelay.ca/" target="_blank" rel="noopener noreferrer" aria-label="Build by wiserelay.ca (opens in a new tab)">Build by <span class="wiserelay-credit-name">wiserelay.</span><span class="wiserelay-credit-tld">ca</span></a></span>
     <span><a href="https://github.com/nauroman/HotkeyAI">GitHub</a> · <a href="https://github.com/nauroman/HotkeyAI/releases">Releases</a> · <a href="https://github.com/nauroman/HotkeyAI/issues">Help</a> · <a href="privacy.html">Privacy policy</a></span>
   </div>
 </footer>
