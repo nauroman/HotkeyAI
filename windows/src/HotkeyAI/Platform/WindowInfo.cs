@@ -31,6 +31,14 @@ internal static class WindowInfo
         return name.ToString();
     }
 
+    /// The window's title: browsers, chat apps and editors put the tab, channel or file in it.
+    public static string Title(IntPtr hwnd)
+    {
+        var title = new StringBuilder(512);
+        Win32.GetWindowText(hwnd, title, title.Capacity);
+        return title.ToString();
+    }
+
     /// The taskbar, its overflow area and Start: clicking the tray icon makes these active.
     public static bool IsShell(IntPtr hwnd) => ClassName(hwnd) is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
         or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland" or "Windows.UI.Core.CoreWindow"

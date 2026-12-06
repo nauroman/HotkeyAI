@@ -98,6 +98,7 @@ internal sealed class TrayIcon : IDisposable
             {
                 case TrayMenu.Settings: _openSettings(); break;
                 case TrayMenu.About: WindowInfo.OpenUrl(TrayMenu.ProjectPageUrl); break;
+                case TrayMenu.Cancel: _runner.Cancel(); break;
                 case TrayMenu.Quit: _quit(); break;
                 case >= TrayMenu.FirstAction when command - TrayMenu.FirstAction < actions.Count:
                     _runner.PerformFromMenu(actions[command - TrayMenu.FirstAction]);

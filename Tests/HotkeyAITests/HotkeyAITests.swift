@@ -366,6 +366,46 @@ import AppKit
     }
 }
 
+@Suite struct WindowRuleTests {
+    @Test func aLateWholeFieldCopyIsRecognized() {
+        let pb = NSPasteboard(name: NSPasteboard.Name("HotkeyAITests-\(UUID().uuidString)"))
+        defer { pb.releaseGlobally() }
+        pb.clearContents()
+        pb.setString("change this", forType: .string)
+        let copied = pb.changeCount
+        #expect(!TextBridge.lateWholeFieldCopy(since: copied, captured: "change this", on: pb))
+
+        // The app answers our ⌘A ⌘C after the late ⌘C: the whole field, which contains the selection.
+        pb.clearContents()
+        pb.setString("keep this, change this", forType: .string)
+        #expect(TextBridge.lateWholeFieldCopy(since: copied, captured: "change this", on: pb))
+
+        // Something unrelated the user copied is not a late copy.
+        pb.clearContents()
+        pb.setString("https://example.com", forType: .string)
+        #expect(!TextBridge.lateWholeFieldCopy(since: copied, captured: "change this", on: pb))
+    }
+
+    @Test func terminalsAreLeftAlone() {
+        #expect(TextBridge.isTerminal(bundleID: "com.apple.Terminal"))
+        #expect(TextBridge.isTerminal(bundleID: "com.googlecode.iterm2"))
+        #expect(!TextBridge.isTerminal(bundleID: "com.apple.mail"))
+        #expect(!TextBridge.isTerminal(bundleID: nil))
+    }
+
+    /// Cancelling an action must not cut the wait after ⌘V short, or the clipboard would be
+    /// restored before the app reads the result.
+    @MainActor @Test func pausesOutlastCancellation() async {
+        let task = Task { @MainActor in
+            let start = Date()
+            await TextBridge.pause(0.2)
+            return Date().timeIntervalSince(start)
+        }
+        task.cancel()
+        #expect(await task.value >= 0.19)
+    }
+}
+
 @Suite struct DefaultProviderTests {
     @Test func appleOnlyWhereThisMacHasIt() {
         #expect(AppState.initialProvider(saved: nil, appleAvailable: true) == .apple)
