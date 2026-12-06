@@ -441,6 +441,48 @@ public class ResponseParsingTests
         Assert.Equal("Unauthorized", Http.ErrorInfo("""{"detail":"Unauthorized"}""").Message);
         Assert.Equal((null, null), Http.ErrorInfo("<html>Bad gateway</html>"));
     }
+
+    /// A server that sends the headers and the start of the stream, then goes silent (the PC slept,
+    /// Wi-Fi changed): the request must end with a timeout instead of waiting forever.
+    [Fact]
+    public async Task StalledStreamTimesOut()
+    {
+        var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        var server = Task.Run(async () =>
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            var stream = client.GetStream();
+            var buffer = new byte[16_384];
+            var request = "";
+            while (!request.Contains("\r\n\r\n"))
+            {
+                var read = await stream.ReadAsync(buffer);
+                if (read == 0) return;
+                request += Encoding.ASCII.GetString(buffer, 0, read);
+            }
+            var start = "data: {\"type\":\"response.created\"}\n\n";
+            var head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n"
+                + $"{Encoding.UTF8.GetByteCount(start):x}\r\n{start}\r\n";
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(head));
+            await Task.Delay(TimeSpan.FromSeconds(10));
+        });
+        try
+        {
+            var request = new AIRequest("Fix it.", "{}", "gpt-5-nano", "");
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            await Assert.ThrowsAsync<TimeoutException>(() => OpenAIResponses.RunAsync("key", request, null, "OpenAI",
+                $"http://127.0.0.1:{port}/v1", timeout: TimeSpan.FromSeconds(1)));
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(8), $"took {watch.Elapsed}");
+            Assert.Equal("The AI did not answer in time. Try again.", Errors.FriendlyMessage(new TimeoutException()));
+        }
+        finally
+        {
+            listener.Stop();
+        }
+        _ = server;
+    }
 }
 
 public class ChatGPTAuthTests

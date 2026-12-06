@@ -141,6 +141,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func runOnboarding() {
         NSApp.activate(ignoringOtherApps: true)
+        let appleAvailable = AppleProvider.isAvailable
+        let providers = appleAvailable
+            ? "HotkeyAI uses Apple Intelligence on this Mac by default; you can sign in to ChatGPT or add other providers there too."
+            : "To use them, sign in to ChatGPT or add a Claude, Gemini or OpenAI key in Settings → AI Providers. "
+                + "Apple Intelligence can't be used here: \(AppleProvider.availabilityDescription)."
         let alert = NSAlert()
         alert.messageText = "Welcome to HotkeyAI"
         alert.informativeText = """
@@ -151,9 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         and ⌥⇧⌘P a poem on the topic.
 
         These actions are just examples. In Settings you can change their prompts and \
-        shortcuts, delete them, or add your own with any prompt you like. HotkeyAI uses \
-        Apple Intelligence on this Mac by default; you can sign in to ChatGPT or add other \
-        providers there too.
+        shortcuts, delete them, or add your own with any prompt you like. \(providers)
 
         Next, macOS will ask you to let HotkeyAI press ⌘A, ⌘C and ⌘V for you.
 
@@ -165,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? LoginItem.setEnabled(true)
         }
         AppState.shared.markOnboarded()
-        SettingsWindowController.shared.show(tab: .general)
+        SettingsWindowController.shared.show(tab: appleAvailable ? .general : .providers)
         KeyboardAccess.shared.requestInteractively()
     }
 }

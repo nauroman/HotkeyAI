@@ -1,7 +1,7 @@
 # Microsoft Store submission — HotkeyAI for Windows
 
 First release 1.0.0 (2026-11-24). Update 1.0.1 (section 10) went to certification on 2026-11-25.
-Next update: **1.0.2**, see section 11.
+Next update: **1.0.3**, see section 12 (1.0.2 is in the Store since November 2026).
 
 Everything to paste into Partner Center. Publisher account: the one that already
 publishes ReasonKey and Arrow Keys. Field lengths are checked by `windows/store/check-listing.py`.
@@ -186,3 +186,17 @@ source code and Report a problem (pull request "About links"). The links come fr
 Wait until 1.0.1 has passed certification; Partner Center allows one submission in progress.
 Then repeat the steps of section 10 with `HotkeyAI_1.0.2.0.msixbundle` and the What's new text in
 section 7. The certification notes in section 8 stay the same.
+
+## 12. Update 1.0.3
+
+What changed (fixes from the December 2026 audit, no new features):
+- A ChatGPT or OpenAI answer that stops arriving (the PC slept, Wi-Fi changed) now ends after
+  2 minutes (5 with web search) with "The AI did not answer in time" instead of waiting forever.
+- The result is pasted only after the user lets go of Shift, Ctrl, Alt and Win, so Ctrl+V can't turn
+  into Ctrl+Shift+V or Win+Ctrl+V.
+- Something the user copies while the AI works stays on the clipboard afterwards.
+- Turning off the progress banner while an action runs hides it.
+
+Repeat the steps of section 10 with `HotkeyAI_1.0.3.0.msixbundle` from the Windows run on main.
+What's new in this version: "Fixes: a request that stops answering now ends with a message instead of
+waiting forever, and something you copy while HotkeyAI works stays on the clipboard."

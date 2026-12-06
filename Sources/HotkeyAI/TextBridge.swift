@@ -25,8 +25,15 @@ struct PasteboardSnapshot {
             for (type, data) in dict { item.setData(data, forType: type) }
             return item
         }
+        // Clipboard managers already recorded it when the user copied it; don't add it again.
+        restored.first?.setData(Data(), forType: .transient)
         pb.writeObjects(restored)
     }
+}
+
+extension NSPasteboard.PasteboardType {
+    /// nspasteboard.org marker: clipboard managers (Maccy, Paste, Raycast…) skip such content.
+    static let transient = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
 }
 
 /// Talks to the frontmost app through synthetic ⌘A / ⌘C / ⌘V.
@@ -101,10 +108,19 @@ enum TextBridge {
     }
 
     /// Replaces the current selection in the frontmost app with `text`.
+    /// True when something other than `text` was put on the pasteboard after `changeCount`.
+    /// A late second write of the same text by the source app doesn't count.
+    nonisolated static func userCopied(since changeCount: Int, besides text: String,
+                                       on pb: NSPasteboard = .general) -> Bool {
+        pb.changeCount != changeCount && pb.string(forType: .string) != text
+    }
+
     static func paste(_ text: String) async {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+        // It is there only for the ⌘V: keep it out of clipboard managers' history.
+        pb.setData(Data(), forType: .transient)
         try? await Task.sleep(nanoseconds: 50_000_000)
         pressCommand("v", fallback: kVK_ANSI_V)
         // Apps read the pasteboard asynchronously; wait before restoring it.
