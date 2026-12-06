@@ -32,7 +32,12 @@ internal sealed class Hud
 
     public void Show(string message, HudStyle style, TimeSpan? autoHide = null)
     {
-        if (!Enabled && style != HudStyle.Error) return;
+        if (!Enabled && style != HudStyle.Error)
+        {
+            // Banners were turned off while one was showing (a progress banner never hides itself).
+            Hide();
+            return;
+        }
         _hideTimer.Stop();
         _window ??= new HudWindow();
         _window.SetContent(message, style);

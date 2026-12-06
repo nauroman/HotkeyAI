@@ -74,12 +74,20 @@ final class AppState {
             actions = DefaultPrompts.defaultActions
             defaults.set(DefaultPrompts.builtIns.map(\.key).sorted(), forKey: Keys.builtInsGiven)
         }
-        defaultProvider = defaults.string(forKey: Keys.defaultProvider).flatMap(ProviderKind.init(rawValue:)) ?? .apple
+        defaultProvider = Self.initialProvider(saved: defaults.string(forKey: Keys.defaultProvider),
+                                               appleAvailable: AppleProvider.isAvailable)
         providerModels = defaults.dictionary(forKey: Keys.providerModels) as? [String: String] ?? [:]
         showHUD = defaults.object(forKey: Keys.showHUD) as? Bool ?? true
         for kind in ProviderKind.allCases where kind.usesAPIKey {
             keyIsSaved[kind] = Keychain.string(for: Keychain.apiKeyAccount(kind)) != nil
         }
+    }
+
+    /// The provider the user chose; until they choose, Apple Intelligence where this Mac has it
+    /// (macOS 26, Apple silicon, turned on), otherwise ChatGPT, as on Windows: its error asks the
+    /// user to sign in, which is something they can do, unlike "requires macOS 26".
+    nonisolated static func initialProvider(saved: String?, appleAvailable: Bool) -> ProviderKind {
+        saved.flatMap(ProviderKind.init(rawValue:)) ?? (appleAvailable ? .apple : .chatGPT)
     }
 
     var isFirstLaunch: Bool { !UserDefaults.standard.bool(forKey: Keys.onboarded) }
@@ -123,7 +131,8 @@ final class AppState {
         let trimmed = key?.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = (trimmed?.isEmpty ?? true) ? nil : trimmed
         Keychain.setString(value, for: Keychain.apiKeyAccount(kind))
-        keyIsSaved[kind] = value != nil
+        // Read it back: a keychain write can fail, and "Saved in Keychain" must not say otherwise.
+        keyIsSaved[kind] = Keychain.string(for: Keychain.apiKeyAccount(kind)) != nil
         modelLists[kind] = nil
     }
 
@@ -219,7 +228,7 @@ final class AppState {
             return
         }
         let sourceApp = NSWorkspace.shared.frontmostApplication
-        let snapshot = PasteboardSnapshot.take()
+        var snapshot = PasteboardSnapshot.take()
 
         guard let text = await TextBridge.copyText(mode: action.captureMode) else {
             snapshot.restore()
@@ -232,10 +241,14 @@ final class AppState {
             return
         }
         if !accessKnown { KeyboardAccess.shared.noteEventsWork() }
+        // The pasteboard as the copy left it. The AI can take minutes, and the user may copy
+        // something else meanwhile: that, not the older snapshot, is what to leave on the pasteboard.
+        let copied = NSPasteboard.general.changeCount
         HUD.shared.show(action.webSearch ? "\(action.name): searching the web…" : "\(action.name)…", style: .progress)
 
         do {
             let result = try await transform(text, with: action)
+            if TextBridge.userCopied(since: copied, besides: text) { snapshot = PasteboardSnapshot.take() }
             let currentApp = NSWorkspace.shared.frontmostApplication
             guard currentApp?.processIdentifier == sourceApp?.processIdentifier else {
                 // Don't paste into the wrong window; leave the result on the clipboard instead.
@@ -249,7 +262,7 @@ final class AppState {
             snapshot.restore()
             HUD.shared.show("Done", style: .success, autoHide: 1.0)
         } catch {
-            snapshot.restore()
+            if !TextBridge.userCopied(since: copied, besides: text) { snapshot.restore() }
             HUD.shared.show(friendlyMessage(for: error) + " Your text was not changed.", style: .error)
         }
     }

@@ -318,3 +318,60 @@ import AppKit
         #expect(ProjectPage.aboutLinks[1].url.absoluteString == "https://nauroman.github.io/HotkeyAI/privacy.html")
     }
 }
+
+@Suite struct ClipboardTests {
+    private func scratchPasteboard() -> NSPasteboard {
+        NSPasteboard(name: NSPasteboard.Name("HotkeyAITests-\(UUID().uuidString)"))
+    }
+
+    @Test func snapshotRestoresEveryItemAndHidesItFromClipboardManagers() {
+        let pb = scratchPasteboard()
+        defer { pb.releaseGlobally() }
+        let first = NSPasteboardItem()
+        first.setString("one", forType: .string)
+        first.setData(Data("<b>one</b>".utf8), forType: .html)
+        let second = NSPasteboardItem()
+        second.setString("two", forType: .string)
+        pb.clearContents()
+        pb.writeObjects([first, second])
+
+        let snapshot = PasteboardSnapshot.take(pb)
+        pb.clearContents()
+        pb.setString("AI result", forType: .string)
+        snapshot.restore(pb)
+
+        let items = pb.pasteboardItems ?? []
+        #expect(items.map { $0.string(forType: .string) } == ["one", "two"])
+        #expect(items.first?.data(forType: .html) == Data("<b>one</b>".utf8))
+        #expect(items.first?.types.contains(.transient) == true)
+    }
+
+    @Test func aNewCopyWhileTheAIWorksIsKept() {
+        let pb = scratchPasteboard()
+        defer { pb.releaseGlobally() }
+        pb.clearContents()
+        pb.setString("selected text", forType: .string)
+        let copied = pb.changeCount
+        #expect(!TextBridge.userCopied(since: copied, besides: "selected text", on: pb))
+
+        // The source app writes the same selection a second time: not the user's copy.
+        pb.clearContents()
+        pb.setString("selected text", forType: .string)
+        #expect(!TextBridge.userCopied(since: copied, besides: "selected text", on: pb))
+
+        // The user copies something else while waiting for the AI.
+        pb.clearContents()
+        pb.setString("a link the user copied", forType: .string)
+        #expect(TextBridge.userCopied(since: copied, besides: "selected text", on: pb))
+    }
+}
+
+@Suite struct DefaultProviderTests {
+    @Test func appleOnlyWhereThisMacHasIt() {
+        #expect(AppState.initialProvider(saved: nil, appleAvailable: true) == .apple)
+        #expect(AppState.initialProvider(saved: nil, appleAvailable: false) == .chatGPT)
+        #expect(AppState.initialProvider(saved: "anthropic", appleAvailable: true) == .anthropic)
+        #expect(AppState.initialProvider(saved: "apple", appleAvailable: false) == .apple)
+        #expect(AppState.initialProvider(saved: "unknown", appleAvailable: false) == .chatGPT)
+    }
+}

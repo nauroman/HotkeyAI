@@ -84,17 +84,26 @@ internal sealed class ActionRunner(AppModel model, Hud hud, ForegroundTracker tr
                     HudStyle.Info);
             return;
         }
+        // The clipboard as the copy left it. The AI can take minutes, and the user may copy
+        // something else meanwhile: that, not the older snapshot, is what to leave on the clipboard.
+        var copied = ClipboardService.SequenceNumber;
         hud.Show(action.WebSearch ? $"{action.Name}: searching the web…" : $"{action.Name}…", HudStyle.Progress);
 
         try
         {
             var result = await model.TransformAsync(text, action);
+            if (UserCopiedSince(copied, text)) snapshot = ClipboardService.Take() ?? snapshot;
+            // Ctrl+V would mix with keys the user is holding (Ctrl+Shift+V pastes differently, Win+Ctrl+V
+            // opens the sound settings), so wait for them to be released.
+            if (!await TextBridge.WaitForShortcutReleaseAsync(0, TimeSpan.FromSeconds(3)))
+            {
+                LeaveOnClipboard(result, "Keys were held down, so nothing was replaced.");
+                return;
+            }
             if (WindowInfo.ForegroundRoot() != source)
             {
                 // Don't paste into the wrong window; leave the result on the clipboard instead.
-                ClipboardService.SetText(result, transient: false);
-                hud.Show("The active window changed, so nothing was replaced. The result is on the clipboard.",
-                    HudStyle.Info, TimeSpan.FromSeconds(5));
+                LeaveOnClipboard(result, "The active window changed, so nothing was replaced.");
                 return;
             }
             if (!await TextBridge.PasteAsync(result))
@@ -104,14 +113,31 @@ internal sealed class ActionRunner(AppModel model, Hud hud, ForegroundTracker tr
                     HudStyle.Error);
                 return;
             }
-            ClipboardService.Restore(snapshot);
-            hud.Show("Done", HudStyle.Success, TimeSpan.FromSeconds(1));
+            if (ClipboardService.Restore(snapshot))
+                hud.Show("Done", HudStyle.Success, TimeSpan.FromSeconds(1));
+            else
+                hud.Show("Done. Another app was using the clipboard, so what you had copied before couldn't be put back.",
+                    HudStyle.Info, TimeSpan.FromSeconds(5));
         }
         catch (Exception e)
         {
-            ClipboardService.Restore(snapshot);
+            if (!UserCopiedSince(copied, text)) ClipboardService.Restore(snapshot);
             if (e is not AIException) Log.Error($"Action “{action.Name}”", e);
             hud.Show(Errors.FriendlyMessage(e) + " Your text was not changed.", HudStyle.Error);
         }
+    }
+
+    /// True when something other than the copied text was put on the clipboard after the copy.
+    /// A late second write of the same text by the source app doesn't count.
+    private static bool UserCopiedSince(uint sequence, string text) =>
+        ClipboardService.SequenceNumber != sequence && ClipboardService.GetText() != text;
+
+    private void LeaveOnClipboard(string result, string reason)
+    {
+        if (ClipboardService.SetText(result, transient: false))
+            hud.Show(reason + " The result is on the clipboard.", HudStyle.Info, TimeSpan.FromSeconds(5));
+        else
+            hud.Show(reason + " Another app is using the clipboard, so the result couldn't be kept there either. Try again.",
+                HudStyle.Error);
     }
 }

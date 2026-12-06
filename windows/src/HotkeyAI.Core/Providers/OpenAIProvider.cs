@@ -11,8 +11,10 @@ public static class OpenAIResponses
 {
     public const string DefaultBaseUrl = "https://api.openai.com/v1";
 
+    /// `timeout` limits the whole request, the streamed answer included; by default it is the
+    /// HttpClient's timeout (2 minutes, 5 with web search), the same limits as on the Mac.
     public static async Task<string> RunAsync(string bearer, AIRequest request, string? effort, string providerName,
-        string baseUrl = DefaultBaseUrl, CancellationToken ct = default)
+        string baseUrl = DefaultBaseUrl, CancellationToken ct = default, TimeSpan? timeout = null)
     {
         var body = new JsonObject
         {
@@ -33,23 +35,35 @@ public static class OpenAIResponses
         using var req = Http.JsonRequest(HttpMethod.Post, baseUrl + "/responses",
             new Dictionary<string, string> { ["Authorization"] = $"Bearer {bearer}", ["Accept"] = "text/event-stream" },
             body);
-        using var response = await Http.ClientFor(request).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        var status = (int)response.StatusCode;
-        if (!response.IsSuccessStatusCode)
+        // HttpClient.Timeout stops counting once the response headers arrive, so a stream that
+        // stalls (the PC sleeps, Wi-Fi changes, a VPN reconnects) would otherwise wait forever.
+        var client = Http.ClientFor(request);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(timeout ?? client.Timeout);
+        try
         {
-            var text = await response.Content.ReadAsStringAsync(ct);
-            if (text.Length > 64_000) text = text[..64_000];
-            var (code, message) = Http.ErrorInfo(text);
-            throw AIException.Http(providerName, status, code, message);
-        }
+            using var response = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+            var status = (int)response.StatusCode;
+            if (!response.IsSuccessStatusCode)
+            {
+                var text = await response.Content.ReadAsStringAsync(deadline.Token);
+                if (text.Length > 64_000) text = text[..64_000];
+                var (code, message) = Http.ErrorInfo(text);
+                throw AIException.Http(providerName, status, code, message);
+            }
 
-        var stream = new SseAccumulator(providerName, status);
-        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(ct));
-        while (await reader.ReadLineAsync(ct) is { } line)
-        {
-            if (stream.Consume(line)) break;
+            var stream = new SseAccumulator(providerName, status);
+            using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(deadline.Token));
+            while (await reader.ReadLineAsync(deadline.Token) is { } line)
+            {
+                if (stream.Consume(line)) break;
+            }
+            return stream.Result();
         }
-        return stream.Result();
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"{providerName} did not answer in time.");
+        }
     }
 }
 

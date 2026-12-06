@@ -94,9 +94,10 @@ internal static class ClipboardService
         return name.ToString() is not ("DataObject" or "Ole Private Data");
     }
 
-    public static void Restore(ClipboardSnapshot snapshot)
+    /// False when another app kept the clipboard locked, so the snapshot couldn't be put back.
+    public static bool Restore(ClipboardSnapshot snapshot)
     {
-        if (!Open()) return;
+        if (!Open()) return false;
         try
         {
             Win32.EmptyClipboard();
@@ -104,6 +105,7 @@ internal static class ClipboardService
             // The restored item is already in clipboard history; don't add it a second time.
             if (snapshot.Items.All(i => i.Format != HistoryFormat)) SetDword(HistoryFormat, 0);
             if (snapshot.Items.All(i => i.Format != CloudFormat)) SetDword(CloudFormat, 0);
+            return true;
         }
         finally
         {
