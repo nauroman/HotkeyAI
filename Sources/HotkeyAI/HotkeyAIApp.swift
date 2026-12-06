@@ -29,6 +29,7 @@ struct MenuContent: View {
         }
         if let name = state.runningActionName {
             Text("Working on “\(name)”…")
+            Button("Cancel") { state.cancelRunningAction() }
             Divider()
         }
         let actions = state.actions.filter(\.enabled)
