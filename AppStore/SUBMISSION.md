@@ -120,7 +120,7 @@ How to test:
 3. The first time, HotkeyAI opens System Settings → Privacy & Security → Accessibility. Turn on HotkeyAI and press the shortcut again.
 4. Without granting the permission, every action can be tried in Settings → Actions → "Try it".
 
-AI processing: by default HotkeyAI uses Apple Intelligence on-device (FoundationModels, macOS 26+), so no account is needed. Optional providers: "Sign in with ChatGPT" (OpenAI's OAuth flow; requires a ChatGPT Plus/Pro account) and the user's own OpenAI, Anthropic or Google Gemini API keys. HotkeyAI has no server and collects no data.
+AI processing: on a Mac where Apple Intelligence is available and turned on (macOS 26+), HotkeyAI uses it on-device by default (FoundationModels), so no account is needed. On other Macs the default is "Sign in with ChatGPT", and the welcome dialog opens Settings → AI Providers. Fact-check (Option-Shift-Command-F) searches the web, so it needs ChatGPT, OpenAI, Claude or Gemini; with Apple Intelligence it says so instead of answering. Pressing an action's shortcut again while it runs cancels it. Optional providers: "Sign in with ChatGPT" (OpenAI's OAuth flow; requires a ChatGPT Plus/Pro account) and the user's own OpenAI, Anthropic or Google Gemini API keys. HotkeyAI has no server and collects no data.
 
 Use of the Accessibility permission: HotkeyAI only posts the keystrokes Command-A, Command-C and Command-V with CGEvent.post (the sandbox-compatible "post event" privilege) to the focused field, and only after the user presses one of their shortcuts. It does not use the Accessibility (AXUIElement) API, does not read the screen and does not monitor typing; shortcuts are registered with RegisterEventHotKey.
 
@@ -130,6 +130,8 @@ Network: the app is sandboxed with network.client (AI APIs) and network.server, 
 **App Sandbox Information** (same page, below the notes): `com.apple.security.network.server` with this
 usage information. Build 1.0 (2) was rejected on 2026-11-25 by an automated check that saw this
 entitlement but no matching feature; 1.0 (3) was resubmitted with this entry and a reply to App Review.
+1.0 (3) waited for review from 2026-11-25 without being picked up; on 2026-12-06 it was replaced by
+1.0 (4), built from main with the six built-in actions and the December audit fixes.
 
 ```
 Used only for "Sign in with ChatGPT" (OpenAI OAuth 2.0 + PKCE). When the user clicks "Sign in with ChatGPT…" in Settings… → AI Providers, the app starts a one-shot NWListener bound to the loopback interface (http://127.0.0.1:1455/auth/callback) to receive the OAuth redirect from the browser. It closes after that single request, on cancel or on timeout, and never accepts connections from other machines.
