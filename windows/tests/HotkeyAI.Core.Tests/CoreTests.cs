@@ -230,9 +230,34 @@ public class TrayMenuTests
     {
         var items = TrayMenu.Build([], runningActionName: "Improve in English");
         Assert.Equal(new TrayMenuItem(TrayMenu.None, "Working on “Improve in English”…", Enabled: false), items[0]);
-        Assert.True(items[1].IsSeparator);
-        Assert.Equal(new TrayMenuItem(TrayMenu.None, "No actions — add one in Settings", Enabled: false), items[2]);
+        Assert.Equal(new TrayMenuItem(TrayMenu.Cancel, "&Cancel"), items[1]);
+        Assert.True(items[2].IsSeparator);
+        Assert.Equal(new TrayMenuItem(TrayMenu.None, "No actions — add one in Settings", Enabled: false), items[3]);
         Assert.Equal(TrayMenu.About, items[^2].Command);
+    }
+}
+
+public class WindowRulesTests
+{
+    [Fact]
+    public void TerminalsAreRecognizedByWindowClass()
+    {
+        Assert.True(WindowRules.IsTerminal("CASCADIA_HOSTING_WINDOW_CLASS"));
+        Assert.True(WindowRules.IsTerminal("ConsoleWindowClass"));
+        Assert.True(WindowRules.IsTerminal("mintty"));
+        Assert.False(WindowRules.IsTerminal("Chrome_WidgetWin_1"));
+        Assert.False(WindowRules.IsTerminal("OpusApp")); // Word
+        Assert.False(WindowRules.IsTerminal("Notepad"));
+    }
+
+    [Fact]
+    public void AnotherTabChangesTheTitleButUnreadCountsDoNot()
+    {
+        Assert.True(WindowRules.SameTitle("Inbox (3) - me@example.com - Gmail", "Inbox (12) - me@example.com - Gmail"));
+        Assert.True(WindowRules.SameTitle("report.md - Notepad", "*report.md - Notepad"));
+        Assert.True(WindowRules.SameTitle("Slack | #general | Team", "* Slack | #general | Team"));
+        Assert.False(WindowRules.SameTitle("Slack | #general | Team", "Slack | #random | Team"));
+        Assert.False(WindowRules.SameTitle("Re: Lunch - Outlook", "Inbox - Outlook"));
     }
 }
 

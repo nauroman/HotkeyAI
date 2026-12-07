@@ -10,7 +10,7 @@ public sealed record TrayMenuItem(int Command, string? Label, bool Enabled = tru
 /// the layout lives here so the unit tests can check it on any OS.
 public static class TrayMenu
 {
-    public const int None = 0, Settings = 1, Quit = 2, About = 3, FirstAction = 100;
+    public const int None = 0, Settings = 1, Quit = 2, About = 3, Cancel = 4, FirstAction = 100;
 
     /// HotkeyAI's website (docs/index.html, published with GitHub Pages): downloads, setup, help.
     /// "About HotkeyAI…", the last item before Quit, opens it in the default browser.
@@ -24,6 +24,7 @@ public static class TrayMenu
         if (runningActionName is not null)
         {
             items.Add(new(None, $"Working on “{runningActionName}”…", Enabled: false));
+            items.Add(new(Cancel, "&Cancel"));
             items.Add(separator);
         }
         if (actions.Count == 0)

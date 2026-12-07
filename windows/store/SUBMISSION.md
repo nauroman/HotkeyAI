@@ -189,14 +189,23 @@ section 7. The certification notes in section 8 stay the same.
 
 ## 12. Update 1.0.3
 
-What changed (fixes from the December 2026 audit, no new features):
+What changed (from the December 2026 audit):
 - A ChatGPT or OpenAI answer that stops arriving (the PC slept, Wi-Fi changed) now ends after
   2 minutes (5 with web search) with "The AI did not answer in time" instead of waiting forever.
 - The result is pasted only after the user lets go of Shift, Ctrl, Alt and Win, so Ctrl+V can't turn
   into Ctrl+Shift+V or Win+Ctrl+V.
 - Something the user copies while the AI works stays on the clipboard afterwards.
 - Turning off the progress banner while an action runs hides it.
+- Pressing an action's shortcut again while it runs, or Cancel in the notification-area menu,
+  stops it; the text and the clipboard stay as they were.
+- HotkeyAI doesn't press Ctrl+C in terminals (Windows Terminal, the classic console, Git Bash,
+  ConEmu, PuTTY), where it would stop the running program; it says so instead.
+- If the user moves to another tab of the same window while the AI works (the window title
+  changes), the result goes to the clipboard instead of replacing text there.
+- When an app answers the copy late, HotkeyAI no longer replaces the whole field with a result
+  made from the selection.
 
 Repeat the steps of section 10 with `HotkeyAI_1.0.3.0.msixbundle` from the Windows run on main.
-What's new in this version: "Fixes: a request that stops answering now ends with a message instead of
-waiting forever, and something you copy while HotkeyAI works stays on the clipboard."
+What's new in this version: "Press an action's shortcut again to stop it. A request that stops
+answering now ends with a message instead of waiting forever, something you copy while HotkeyAI
+works stays on the clipboard, and HotkeyAI no longer types into terminals or into another tab."

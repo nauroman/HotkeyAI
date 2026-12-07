@@ -39,6 +39,8 @@ final class AppState {
 
     private(set) var failedShortcuts: Set<KeyCombo> = []
     private(set) var runningActionName: String?
+    private var runningActionID: UUID?
+    private var runningTask: Task<Void, Never>?
     var isWorking: Bool { runningActionName != nil }
     private(set) var keyIsSaved: [ProviderKind: Bool] = [:]
     var modelLists: [ProviderKind: [ModelInfo]] = [:]
@@ -204,34 +206,70 @@ final class AppState {
 
     func perform(actionID: UUID) {
         guard let action = actions.first(where: { $0.id == actionID }) else { return }
+        // The same shortcut again while its action runs: stop it.
+        if runningActionID == actionID {
+            cancelRunningAction()
+            return
+        }
         perform(action)
+    }
+
+    /// Stops the running action. It puts the clipboard back and leaves the text as it was.
+    func cancelRunningAction() {
+        runningTask?.cancel()
     }
 
     func perform(_ action: HotkeyAction, delay: TimeInterval = 0) {
         guard !isWorking else {
-            HUD.shared.show("Still working on “\(runningActionName ?? "")”…", style: .info)
+            HUD.shared.show("Still working on “\(runningActionName ?? "")”. To stop it, press its shortcut again "
+                            + "or choose Cancel in the menu.", style: .info, autoHide: 3)
             return
         }
         runningActionName = action.name
-        Task {
-            defer { runningActionName = nil }
-            if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+        runningActionID = action.id
+        runningTask = Task {
+            defer {
+                runningActionName = nil
+                runningActionID = nil
+                runningTask = nil
+            }
+            if delay > 0 { await TextBridge.pause(delay) }
             await run(action)
         }
     }
 
+    private func showCancelled() {
+        HUD.shared.show("Cancelled. Your text was not changed.", style: .info)
+    }
+
+    /// Puts the result on the clipboard instead of pasting it, and says why.
+    private func leaveOnClipboard(_ result: String, because reason: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(result, forType: .string)
+        HUD.shared.show(reason + " The result is on the clipboard.", style: .info, autoHide: 5)
+    }
+
     private func run(_ action: HotkeyAction) async {
+        guard !Task.isCancelled else { return showCancelled() }
+        if TextBridge.isTerminal(bundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
+            HUD.shared.show("HotkeyAI doesn't work in terminals: there it can't replace the text you typed.",
+                            style: .info, autoHide: 4)
+            return
+        }
         // Don't trust macOS's answer alone: try the copy, and ask for access only if it fails.
         let accessKnown = KeyboardAccess.shared.refresh()
         guard await TextBridge.waitForModifierRelease() else {
+            if Task.isCancelled { return showCancelled() }
             HUD.shared.show("Release the shortcut keys to start.", style: .info)
             return
         }
         let sourceApp = NSWorkspace.shared.frontmostApplication
+        let sourceWindow = sourceApp.flatMap { TextBridge.frontWindow(of: $0.processIdentifier) }
         var snapshot = PasteboardSnapshot.take()
 
-        guard let text = await TextBridge.copyText(mode: action.captureMode) else {
+        guard let capture = await TextBridge.copyText(mode: action.captureMode), !Task.isCancelled else {
             snapshot.restore()
+            if Task.isCancelled { return showCancelled() }
             if !accessKnown {
                 KeyboardAccess.shared.requestInteractively()
                 return
@@ -240,6 +278,7 @@ final class AppState {
                             style: .info)
             return
         }
+        let text = capture.text
         if !accessKnown { KeyboardAccess.shared.noteEventsWork() }
         // The pasteboard as the copy left it. The AI can take minutes, and the user may copy
         // something else meanwhile: that, not the older snapshot, is what to leave on the pasteboard.
@@ -248,14 +287,18 @@ final class AppState {
 
         do {
             let result = try await transform(text, with: action)
+            try Task.checkCancellation()
+            if capture.afterSelectAll && TextBridge.lateWholeFieldCopy(since: copied, captured: text) {
+                leaveOnClipboard(result, because: "The app was slow to copy, so nothing was replaced.")
+                return
+            }
             if TextBridge.userCopied(since: copied, besides: text) { snapshot = PasteboardSnapshot.take() }
-            let currentApp = NSWorkspace.shared.frontmostApplication
-            guard currentApp?.processIdentifier == sourceApp?.processIdentifier else {
-                // Don't paste into the wrong window; leave the result on the clipboard instead.
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(result, forType: .string)
-                HUD.shared.show("The active app changed, so nothing was replaced. The result is on the clipboard.",
-                                style: .info, autoHide: 5)
+            // Don't paste into another app or window; tabs inside one window can't be told apart.
+            let sameApp = NSWorkspace.shared.frontmostApplication?.processIdentifier == sourceApp?.processIdentifier
+            let sameWindow = sourceWindow == nil
+                || sourceApp.flatMap { TextBridge.frontWindow(of: $0.processIdentifier) } == sourceWindow
+            guard sameApp && sameWindow else {
+                leaveOnClipboard(result, because: "The active window changed, so nothing was replaced.")
                 return
             }
             await TextBridge.paste(result)
@@ -263,6 +306,9 @@ final class AppState {
             HUD.shared.show("Done", style: .success, autoHide: 1.0)
         } catch {
             if !TextBridge.userCopied(since: copied, besides: text) { snapshot.restore() }
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                return showCancelled()
+            }
             HUD.shared.show(friendlyMessage(for: error) + " Your text was not changed.", style: .error)
         }
     }
