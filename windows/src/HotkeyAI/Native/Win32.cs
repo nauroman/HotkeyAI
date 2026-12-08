@@ -260,6 +260,14 @@ internal static class Win32
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     public static extern int GetCurrentPackageFullName(ref int length, StringBuilder? fullName);
 
+    public const int RESTART_NO_CRASH = 1;
+    public const int RESTART_NO_HANG = 2;
+    public const int RESTART_NO_REBOOT = 8;
+
+    /// Returns an HRESULT (0 = S_OK).
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    public static extern int RegisterApplicationRestart(string? commandLine, int flags);
+
     public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     public const uint TOKEN_QUERY = 0x0008;
     public const int TokenElevation = 20;

@@ -111,6 +111,25 @@ internal static class PackageInfo
     }
 }
 
+/// When an update replaces HotkeyAI's package while it runs (the Microsoft Store does that),
+/// Windows closes HotkeyAI. Registering for restart makes Windows start it again afterwards,
+/// with <see cref="Argument"/>, so it goes back to the notification area without opening a window.
+/// Crashes, hangs and restarts of the PC are left out: "Open at sign-in" decides about sign-in.
+/// Windows only does this for a copy that has been running for at least 60 seconds.
+internal static class UpdateRestart
+{
+    public const string Argument = "--restarted";
+
+    public static bool Requested(string[] args) => args.Contains(Argument);
+
+    public static void Register()
+    {
+        var result = Win32.RegisterApplicationRestart(Argument,
+            Win32.RESTART_NO_CRASH | Win32.RESTART_NO_HANG | Win32.RESTART_NO_REBOOT);
+        if (result != 0) Log.Error("Register for restart after updates", Marshal.GetExceptionForHR(result) ?? new Exception($"HRESULT {result:X8}"));
+    }
+}
+
 public enum StartupState { Disabled, Enabled, DisabledByUser, DisabledByPolicy, EnabledByPolicy }
 
 /// "Open at sign-in". The Store package uses its declared startup task (off until the user
