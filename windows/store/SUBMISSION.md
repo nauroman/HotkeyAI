@@ -217,7 +217,10 @@ now the user had to start it again from Start or the Store. HotkeyAI now asks Wi
 again after an update (`RegisterApplicationRestart`), and it comes back to the notification area
 without opening Settings. Windows does this only for a copy that has been running for a minute or
 more. A crash, a hang or a restart of the PC doesn't start it; "Open at sign-in" covers sign-in.
-The CI install test updates the package while the app runs and checks that it comes back.
+The CI install test checks the registration, updates the package while the app runs and starts
+the new version with `--restarted`. It can't wait for Windows to restart the app: GitHub's runners
+are Windows Server, which closes a registered app for an update but doesn't start it again
+(Windows 10 and 11 do).
 
 The running copy is what asks to be restarted, so the update from 1.0.3 to 1.0.4 still closes
 HotkeyAI for good; updates from 1.0.4 on bring it back.
