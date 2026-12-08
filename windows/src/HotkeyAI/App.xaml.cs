@@ -96,6 +96,10 @@ public partial class App : Application
         };
         RegisterHotkeys();
         ListenForSecondLaunch();
+        UpdateRestart.Register();
+        // Windows is ending the app (sign-out, shutdown, or closing it to update the package).
+        // WPF quits right after this event; windows that close now were not closed by the user.
+        SessionEnding += (_, _) => _exiting = true;
 
         var selfTest = Array.IndexOf(e.Args, "--self-test");
         if (selfTest >= 0)
@@ -105,7 +109,7 @@ public partial class App : Application
         }
         if (Model.IsFirstLaunch)
             Dispatcher.BeginInvoke(ShowWelcome, DispatcherPriority.ApplicationIdle);
-        else if (!PackageInfo.LaunchedAtStartup(e.Args))
+        else if (!PackageInfo.LaunchedAtStartup(e.Args) && !UpdateRestart.Requested(e.Args))
             ShowSettings();
     }
 
@@ -167,6 +171,8 @@ public partial class App : Application
         var welcome = new WelcomeWindow();
         welcome.Closed += async (_, _) =>
         {
+            // Closed because HotkeyAI is quitting, not by the user: show the welcome again next time.
+            if (_exiting) return;
             Model.MarkOnboarded();
             if (welcome.OpenAtSignIn)
             {

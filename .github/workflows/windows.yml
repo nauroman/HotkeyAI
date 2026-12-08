@@ -40,7 +40,7 @@ jobs:
       - name: End-to-end (press the shortcuts in a text box, check the result and the clipboard)
         run: dotnet run --project windows/tests/HotkeyAI.EndToEnd -c Release -- build/msix-work/x64/HotkeyAI.exe
 
-      - name: Install the package, launch it from Start, uninstall
+      - name: Install the package, launch it from Start, update it while it runs, uninstall
         # Windows PowerShell: the Appx cmdlets are unreliable in PowerShell 7 on Server 2022.
         shell: powershell
         run: ./windows/packaging/Test-Msix.ps1 -Package (Get-Item dist/msix/HotkeyAI_*_x64.msix).FullName

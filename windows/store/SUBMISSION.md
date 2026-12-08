@@ -1,7 +1,7 @@
 # Microsoft Store submission — HotkeyAI for Windows
 
 First release 1.0.0 (2026-11-24). Update 1.0.1 (section 10) went to certification on 2026-11-25.
-Next update: **1.0.3**, see section 12 (1.0.2 is in the Store since November 2026).
+Next update: **1.0.4**, see section 13 (1.0.3 is in the Store since December 2026).
 
 Everything to paste into Partner Center. Publisher account: the one that already
 publishes ReasonKey and Arrow Keys. Field lengths are checked by `windows/store/check-listing.py`.
@@ -209,3 +209,22 @@ Repeat the steps of section 10 with `HotkeyAI_1.0.3.0.msixbundle` from the Windo
 What's new in this version: "Press an action's shortcut again to stop it. A request that stops
 answering now ends with a message instead of waiting forever, something you copy while HotkeyAI
 works stays on the clipboard, and HotkeyAI no longer types into terminals or into another tab."
+
+## 13. Update 1.0.4
+
+What changed: when the Microsoft Store updates HotkeyAI while it runs, Windows closes it, and until
+now the user had to start it again from Start or the Store. HotkeyAI now asks Windows to start it
+again after an update (`RegisterApplicationRestart`), and it comes back to the notification area
+without opening Settings. Windows does this only for a copy that has been running for a minute or
+more. A crash, a hang or a restart of the PC doesn't start it; "Open at sign-in" covers sign-in.
+The CI install test checks the registration, updates the package while the app runs and starts
+the new version with `--restarted`. It can't wait for Windows to restart the app: GitHub's runners
+are Windows Server, which closes a registered app for an update but doesn't start it again
+(Windows 10 and 11 do).
+
+The running copy is what asks to be restarted, so the update from 1.0.3 to 1.0.4 still closes
+HotkeyAI for good; updates from 1.0.4 on bring it back.
+
+Repeat the steps of section 10 with `HotkeyAI_1.0.4.0.msixbundle` from the Windows run on main.
+What's new in this version: "From the next update on, HotkeyAI starts again by itself after the
+Microsoft Store updates it, back in the notification area."
