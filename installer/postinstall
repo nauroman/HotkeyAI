@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+# Gives the installed HotkeyAI to the user at the screen and starts it for them. Not for an install onto another disk,
+# or on a Mac at the login window: there is no one to type.
+[[ "$3" == / ]] || exit 0
+account=$(/usr/bin/stat -f '%Su' /dev/console)
+case "$account" in ''|root|loginwindow|_*) exit 0 ;; esac
+uid=$(/usr/bin/id -u "$account")
+# The user's own, like an app dragged into Applications: HotkeyAI then updates itself without asking for an
+# administrator's password (Installer leaves it to root).
+/usr/sbin/chown -R "$uid:staff" "/Applications/HotkeyAI.app"
+/bin/launchctl print "gui/$uid" >/dev/null 2>&1 || exit 0
+if ! /bin/launchctl asuser "$uid" /usr/bin/sudo -H -u "#$uid" /usr/bin/open -g "/Applications/HotkeyAI.app"; then
+  echo 'HotkeyAI is installed. Open it from Applications.' >&2
+fi

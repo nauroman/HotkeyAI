@@ -312,6 +312,24 @@ import AppKit
         #expect(about?.action == NSSelectorFromString("openProjectPage"))
     }
 
+    @Test func checkForUpdatesOnlyInABuildThatUpdatesItself() {
+        // Tests, builds for this Mac and the App Store build have no feed: no item.
+        #expect(!Updater.shared.available)
+        #expect(!AppDelegate.makeAppMenu(target: nil).items.contains { $0.title == Updater.menuTitle })
+
+        let items = AppDelegate.makeAppMenu(target: nil, updates: true).items
+        #expect(Array(items.map(\.title).prefix(2)) == ["Settings…", "Check for Updates…"])
+        #expect(items[1].action == NSSelectorFromString("checkForUpdates"))
+        #expect(Array(items.map(\.title).suffix(2)) == ["About HotkeyAI…", "Quit HotkeyAI"])
+        #expect(items[items.count - 3].isSeparatorItem)
+    }
+
+    @Test func versionShowsTheBuild() {
+        #expect(ProjectPage.versionDescription(["CFBundleShortVersionString": "1.0", "CFBundleVersion": "5"]) == "1.0 (5)")
+        #expect(ProjectPage.versionDescription(["CFBundleShortVersionString": "1.0"]) == "1.0")
+        #expect(ProjectPage.versionDescription([:]) == "dev")
+    }
+
     @Test func aboutSectionLinksStartWithTheWebsite() {
         #expect(ProjectPage.aboutLinks.map(\.title) == ["Website", "Privacy policy", "Source code", "Report a problem"])
         #expect(ProjectPage.aboutLinks.first?.url == ProjectPage.url)

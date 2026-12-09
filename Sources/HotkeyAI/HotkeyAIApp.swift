@@ -45,6 +45,11 @@ struct MenuContent: View {
         Divider()
         Button("Settings…") { SettingsWindowController.shared.show() }
             .keyboardShortcut(",")
+#if canImport(Sparkle)
+        if Updater.shared.available {
+            Button(Updater.menuTitle) { Updater.shared.checkForUpdates() }
+        }
+#endif
         Divider()
         Button(ProjectPage.menuTitle) { ProjectPage.open() }
         Button("Quit HotkeyAI") { NSApp.terminate(nil) }
@@ -75,11 +80,23 @@ enum ProjectPage {
     @MainActor static func open() {
         NSWorkspace.shared.open(url)
     }
+
+    /// "1.0 (5)": the version and the build, since builds of one version follow each other (App Store uploads,
+    /// updates of the download).
+    static var versionDescription: String { versionDescription(Bundle.main.infoDictionary ?? [:]) }
+
+    static func versionDescription(_ info: [String: Any]) -> String {
+        guard let version = info["CFBundleShortVersionString"] as? String else { return "dev" }
+        guard let build = info["CFBundleVersion"] as? String, !build.isEmpty else { return version }
+        return "\(version) (\(build))"
+    }
 }
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // First: the menus offer "Check for Updates…" only in a build that updates itself.
+        Updater.shared.start()
         installMainMenu()
         AppState.shared.start()
         if ScreenshotMode.isOn {
@@ -123,9 +140,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The HotkeyAI menu of the menu bar, shown while the Settings window is in front.
     /// Ends like the menu bar icon's menu: About HotkeyAI…, then Quit.
-    static func makeAppMenu(target: AppDelegate?) -> NSMenu {
+    static func makeAppMenu(target: AppDelegate?, updates: Bool = Updater.shared.available) -> NSMenu {
         let menu = NSMenu()
         menu.addItem(withTitle: "Settings…", action: #selector(AppDelegate.openSettings), keyEquivalent: ",").target = target
+#if canImport(Sparkle)
+        if updates {
+            menu.addItem(withTitle: Updater.menuTitle, action: #selector(AppDelegate.checkForUpdates), keyEquivalent: "").target = target
+        }
+#endif
         menu.addItem(.separator())
         menu.addItem(withTitle: ProjectPage.menuTitle, action: #selector(AppDelegate.openProjectPage), keyEquivalent: "").target = target
         menu.addItem(withTitle: "Quit HotkeyAI", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -139,6 +161,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openProjectPage() {
         ProjectPage.open()
     }
+
+#if canImport(Sparkle)
+    @objc private func checkForUpdates() {
+        Updater.shared.checkForUpdates()
+    }
+#endif
 
     private func runOnboarding() {
         NSApp.activate(ignoringOtherApps: true)

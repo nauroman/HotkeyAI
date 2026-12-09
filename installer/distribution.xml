@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Installer of HotkeyAI for download (scripts/build-installer.sh fills in the version and the lowest macOS from the built
+     app's Info.plist). -->
+<installer-gui-script minSpecVersion="2">
+  <title>HotkeyAI</title>
+  <background file="background.png" alignment="bottomleft" scaling="none"/>
+  <background-darkAqua file="background.png" alignment="bottomleft" scaling="none"/>
+  <welcome file="welcome.rtf"/>
+  <conclusion file="conclusion.rtf"/>
+  <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+  <volume-check><allowed-os-versions><os-version min="__MIN_OS__"/></allowed-os-versions></volume-check>
+  <options customize="never" hostArchitectures="x86_64,arm64" require-scripts="true"/>
+  <choices-outline><line choice="app"/></choices-outline>
+  <choice id="app" visible="false"><pkg-ref id="com.nauroman.HotkeyAI.pkg"/></choice>
+  <pkg-ref id="com.nauroman.HotkeyAI.pkg" version="__VERSION__">#HotkeyAIApp.pkg</pkg-ref>
+  <!-- An update first quits the running HotkeyAI: Installer asks the user to close it. -->
+  <pkg-ref id="com.nauroman.HotkeyAI.pkg">
+    <must-close><app id="com.nauroman.HotkeyAI"/></must-close>
+  </pkg-ref>
+</installer-gui-script>

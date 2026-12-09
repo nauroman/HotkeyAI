@@ -5,27 +5,31 @@ The Windows app lives in [windows/](windows/README.md). The website is `docs/`, 
 at <https://nauroman.github.io/HotkeyAI/>. For what HotkeyAI does and how people install it, see
 [README.md](README.md).
 
-## Store-only distribution
+## Distribution
+HotkeyAI is installed through the stores, and on a Mac from the website until the Mac App Store has it:
 
-HotkeyAI is installed through the stores only:
-
-- **Windows:** the [Microsoft Store](https://apps.microsoft.com/detail/9P6DQ3CCTWFX). There is no
-  standalone Windows installer, and none is planned.
-- **Mac:** the Mac App Store, once Apple approves HotkeyAI. Until then, get `HotkeyAI-<version>.dmg`
-  from [Releases](https://github.com/nauroman/HotkeyAI/releases/latest), open it and drag HotkeyAI to
-  Applications (macOS 14 or later). The app is signed with Developer ID and notarized by Apple.
-  `TEAM_ID=<your team ID> scripts/developer-id-release.sh` makes that disk image from the same archive
-  as the App Store build.
+- **Windows:** the [Microsoft Store](https://apps.microsoft.com/detail/9P6DQ3CCTWFX), which keeps it up
+  to date (HotkeyAI starts again after a Store update). There is no standalone Windows installer, and
+  none is planned.
+- **Mac:** the Mac App Store, once Apple approves HotkeyAI. Until then, `HotkeyAI.pkg` from
+  [Releases](https://github.com/nauroman/HotkeyAI/releases/latest) (macOS 14 or later): it installs
+  HotkeyAI into Applications and opens it, and that copy updates itself (see
+  [Updates of the Mac download](#updates-of-the-mac-download)). It is signed with Developer ID and
+  notarized by Apple, as Ambitype's. The disk images of the first releases (v1.0, v1.0-build4) don't
+  update themselves: people who installed one get updates once they install the package.
 
 When the Mac App Store version goes live, both apps are in their stores and the GitHub downloads go away:
 
 1. In `docs/index.html`, change `data-mas="soon"` to `data-mas="live"` (see the `MAC_APP_STORE`
    comment at the top of the file).
-2. Remove the DMG from the website: the `mas-soon` download blocks and the Mac entry in
+2. Remove the download from the website: the `mas-soon` download blocks and the Mac entry in
    "Other ways to install".
-3. Remove the DMG from README.md: the badge at the top and the Mac entry under Install.
+3. Remove the download from README.md: the badge at the top and the Mac entry under Install.
 4. New GitHub releases carry source and notes only: no installers attached or advertised.
 5. Deleting the installers already attached to past releases needs the owner's yes first.
+6. Copies installed from the package keep reading `docs/appcast.xml`: they get a new version only as
+   long as releases with the update are published there. Deciding whether to keep doing that for them
+   (or to point them to the App Store) is the owner's call.
 
 ## How the Mac app behaves
 
@@ -93,6 +97,10 @@ scripts/build-app.sh            # → build/HotkeyAI.app (sandboxed, ad-hoc sign
 open build/HotkeyAI.app
 ```
 
+The SwiftPM build includes Sparkle, which updates the download from the website, but a build of
+`build-app.sh` reads no list of versions unless `FEED_URL` is set (only `build-installer.sh` sets it):
+a build for this Mac never updates itself or offers "Check for Updates…".
+
 Move the app to /Applications for "Open at Login" to be reliable.
 
 macOS ties the Accessibility permission to the app's signature. Run
@@ -109,6 +117,50 @@ that page itself (on first launch, from the menu's "Allow keyboard access…", o
 shortcut is pressed), waits for the switch and confirms. If the switch is on but access
 still isn't detected (typical after a rebuild), remove HotkeyAI with − and add it again. HotkeyAI only *posts* key events
 (the sandbox-compatible "post event" privilege); it does not read the screen or other apps.
+
+## Updates of the Mac download
+
+The app from `HotkeyAI.pkg` updates itself with [Sparkle](https://sparkle-project.org) 2.10.1, as Ambitype
+does (`Sources/HotkeyAI/Updater.swift`):
+
+- Once a day it reads <https://nauroman.github.io/HotkeyAI/appcast.xml> (`docs/appcast.xml`), the list of
+  versions. The list and the update (a zip of the notarized app on GitHub Releases) must both carry the
+  signature of the update key, whose public half is in the app (`SUPublicEDKey`); the update's is checked
+  before it is unpacked, then its code signature. Nothing about the user is sent.
+- It downloads a newer build (a higher `CFBundleVersion`) by itself and installs it once nobody has used
+  the Mac for 5 minutes and no action is running, or at quit, then starts the new version.
+- "Check for Updates…" is in the menu bar icon's menu, in the HotkeyAI menu and in Settings → General →
+  About. The words exist only in that build.
+- HotkeyAI is sandboxed (the same container as the App Store version, so settings carry over), so
+  Sparkle's installer runs as its XPC service: `SUEnableInstallerLauncherService` and two mach-lookup
+  exceptions, `<bundle ID>-spks` and `-spki`, added by `build-app.sh` only when `FEED_URL` is set.
+- The download is signed with the requirement Xcode gives its builds (the Mac App Store's signature or
+  the team's Developer ID), so Accessibility and the keychain carry over between the disk images, the
+  package and the App Store version.
+- The Mac App Store build (`HotkeyAI.xcodeproj`) is compiled without Sparkle (`#if canImport(Sparkle)`):
+  no framework, no update words. Guideline 2.4.5 lets only the App Store update it.
+
+Releasing a version of the download:
+
+1. Bump `CFBundleVersion` in `Resources/Info.plist` (and `CFBundleShortVersionString` if it changes):
+   the same numbers as the App Store upload of that commit. Sparkle compares the build number.
+2. On a clean commit: `NOTARY_PROFILE=<profile> scripts/build-installer.sh`. It runs the unit tests,
+   checks the build number is above the published one, builds a universal app signed with Developer ID,
+   notarizes and staples the app and `build/release/HotkeyAI.pkg`, and writes the update
+   (`HotkeyAI-<version>-build<build>.zip`) and the signed `build/release/appcast.xml`. `<profile>` is a
+   `notarytool store-credentials` profile of team B7UFH23G3L (Ambitype's works).
+3. Publish, in this order, with the commands the script prints: the GitHub release with the package
+   and the zip, then `docs/appcast.xml` as it is (it is signed: any change breaks it) through a pull
+   request. Installed copies see the update within a day of the merge.
+
+The update key is made once on the release Mac (`.build/artifacts/sparkle/Sparkle/bin/generate_keys
+--account hotkeyai`); its private half stays in that login keychain and its public half goes into
+`UPDATE_KEY` in `scripts/build-installer.sh`. Keep a copy of the private half
+(`generate_keys --account hotkeyai -x <file>`): without it no installed copy can be updated again.
+
+The first release of the package also switches the website and README.md from the disk image to
+`https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg` (every release keeps that file
+name), and says in `docs/privacy.html` that the downloaded Mac app checks the website once a day.
 
 ## Mac App Store
 
@@ -134,8 +186,7 @@ so macOS 14–15 are supported.
 allowed in the sandbox, but App Review has rejected at least one clipboard app for using
 `CGEvent.post` to paste. Explain in the review notes that the user explicitly triggers each
 action with their own shortcut, and that the app only sends ⌘A/⌘C/⌘V to the focused field.
-If review still refuses, the same build can be distributed outside the store with a
-Developer ID signature and notarization, with no code changes.
+If review still refuses, the download from the website (`scripts/build-installer.sh`) works without it.
 
 ## Icons
 
