@@ -28,6 +28,9 @@ internal static class SelfTest
             report["version"] = PackageInfo.Version;
             report["packaged"] = PackageInfo.IsPackaged;
             report["dataDirectory"] = SettingsStore.DefaultDirectory;
+            // Never a failure: CI runners and most PCs have no on-device model. Reading it must not crash.
+            app.Model.RefreshOnDeviceStatus();
+            report["windowsAI"] = app.Model.OnDeviceStatus is { } onDevice ? $"{onDevice.State}: {onDevice.Message}" : null;
 
             var shortcuts = app.Model.Actions.Where(a => a is { Enabled: true, Shortcut: not null }).Select(a => a.Shortcut!.DisplayString).ToList();
             var failed = app.Model.FailedShortcuts.Select(c => c.DisplayString).ToList();

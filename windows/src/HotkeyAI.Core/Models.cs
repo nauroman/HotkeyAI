@@ -2,14 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace HotkeyAI.Core;
 
-/// AI backends the app can talk to. ChatGPT comes first: it is the default on Windows,
-/// which has no on-device model comparable to Apple Intelligence on every PC.
-public enum ProviderKind { ChatGPT, OpenAI, Anthropic, Gemini }
+/// AI backends the app can talk to. ChatGPT comes first: it is the default on Windows, which
+/// has an on-device model comparable to Apple Intelligence only on Copilot+ PCs (WindowsAI).
+public enum ProviderKind { ChatGPT, OpenAI, Anthropic, Gemini, WindowsAI }
 
 public static class ProviderInfo
 {
     public static readonly IReadOnlyList<ProviderKind> All =
-        [ProviderKind.ChatGPT, ProviderKind.OpenAI, ProviderKind.Anthropic, ProviderKind.Gemini];
+        [ProviderKind.ChatGPT, ProviderKind.WindowsAI, ProviderKind.OpenAI, ProviderKind.Anthropic, ProviderKind.Gemini];
 
     /// Stable identifier used in settings files (same spelling as the Mac app).
     public static string Id(this ProviderKind kind) => kind switch
@@ -18,6 +18,7 @@ public static class ProviderInfo
         ProviderKind.OpenAI => "openAI",
         ProviderKind.Anthropic => "anthropic",
         ProviderKind.Gemini => "gemini",
+        ProviderKind.WindowsAI => "windowsAI",
         _ => kind.ToString(),
     };
 
@@ -30,6 +31,7 @@ public static class ProviderInfo
         ProviderKind.OpenAI => "OpenAI API key",
         ProviderKind.Anthropic => "Claude (Anthropic API key)",
         ProviderKind.Gemini => "Gemini (Google API key)",
+        ProviderKind.WindowsAI => "Windows AI (on-device)",
         _ => kind.ToString(),
     };
 
@@ -39,6 +41,7 @@ public static class ProviderInfo
         ProviderKind.OpenAI => "OpenAI",
         ProviderKind.Anthropic => "Claude",
         ProviderKind.Gemini => "Gemini",
+        ProviderKind.WindowsAI => "Windows AI",
         _ => kind.ToString(),
     };
 
@@ -49,10 +52,11 @@ public static class ProviderInfo
         ProviderKind.OpenAI => "gpt-5-nano",
         ProviderKind.Anthropic => "claude-opus-5-5",
         ProviderKind.Gemini => "gemini-flash-latest",
+        ProviderKind.WindowsAI => "default",
         _ => "",
     };
 
-    public static bool UsesApiKey(this ProviderKind kind) => kind != ProviderKind.ChatGPT;
+    public static bool UsesApiKey(this ProviderKind kind) => kind is not (ProviderKind.ChatGPT or ProviderKind.WindowsAI);
 
     public static string? KeyPageUrl(this ProviderKind kind) => kind switch
     {

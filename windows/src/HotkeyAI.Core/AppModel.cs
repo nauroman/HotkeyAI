@@ -30,7 +30,9 @@ public sealed class AppModel : ObservableObject, IValueStore
 {
     private readonly SettingsStore _store;
     private readonly ISecretStore _secrets;
+    private readonly IOnDeviceModel? _onDevice;
     private readonly SettingsData _data;
+    private OnDeviceStatus? _onDeviceStatus;
     private ProviderKind _defaultProvider;
     private bool _showHud;
     private bool _hotkeysSuspended;
@@ -44,10 +46,12 @@ public sealed class AppModel : ObservableObject, IValueStore
     /// Raised when something hotkey-related changed (not on every prompt keystroke).
     public event EventHandler? HotkeysChanged;
 
-    public AppModel(SettingsStore store, ISecretStore secrets)
+    /// `onDevice` is Windows' own model, where the app can reach it (the Windows App SDK).
+    public AppModel(SettingsStore store, ISecretStore secrets, IOnDeviceModel? onDevice = null)
     {
         _store = store;
         _secrets = secrets;
+        _onDevice = onDevice;
         _data = store.Load();
         Actions = new ObservableCollection<HotkeyAction>(LoadActions());
         _defaultProvider = ProviderInfo.FromId(_data.DefaultProvider) ?? ProviderKind.ChatGPT;
@@ -139,6 +143,44 @@ public sealed class AppModel : ObservableObject, IValueStore
     }
 
     public bool IsFirstLaunch => !_data.Onboarded;
+
+    // MARK: Windows AI
+
+    /// Where Windows' on-device model stands; null until RefreshOnDeviceStatus has run, and in
+    /// builds without one.
+    public OnDeviceStatus? OnDeviceStatus
+    {
+        get => _onDeviceStatus;
+        private set
+        {
+            if (Set(ref _onDeviceStatus, value)) OnPropertyChanged(nameof(HasOnDeviceModel));
+        }
+    }
+
+    /// The PC has Windows AI (a Copilot+ PC running HotkeyAI from its package), ready or not.
+    public bool HasOnDeviceModel => OnDeviceStatus?.IsSupported == true;
+
+    public void RefreshOnDeviceStatus()
+    {
+        if (_onDevice is not null) OnDeviceStatus = _onDevice.Status;
+    }
+
+    /// Asks Windows to set up its model; an error shows on the Windows AI provider.
+    public async Task PrepareOnDeviceAsync()
+    {
+        if (_onDevice is null) return;
+        var state = Providers[ProviderKind.WindowsAI];
+        state.IsLoading = true;
+        state.LoadError = null;
+        try { OnDeviceStatus = await _onDevice.PrepareAsync(); }
+        catch (Exception e) { state.LoadError = Errors.FriendlyMessage(e); }
+        finally { state.IsLoading = false; }
+    }
+
+    /// Providers to offer in a picker: Windows AI only on a PC that has it, or when it is the
+    /// current choice (settings copied from another PC), so the picker can still show it.
+    public IReadOnlyList<ProviderKind> ProviderChoices(ProviderKind? selected = null) =>
+        ProviderInfo.All.Where(k => k != ProviderKind.WindowsAI || HasOnDeviceModel || k == selected).ToList();
 
     public void MarkOnboarded()
     {
@@ -282,6 +324,8 @@ public sealed class AppModel : ObservableObject, IValueStore
             ProviderKind.OpenAI => new OpenAIKeyProvider(Key()),
             ProviderKind.Anthropic => new AnthropicProvider(Key()),
             ProviderKind.Gemini => new GeminiProvider(Key()),
+            ProviderKind.WindowsAI => new WindowsAIProvider(_onDevice
+                ?? throw AIException.NotConfigured("This PC doesn't have Windows AI. It comes with Copilot+ PCs.")),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
@@ -316,6 +360,7 @@ public sealed class AppModel : ObservableObject, IValueStore
     public async Task<string> TransformAsync(string text, HotkeyAction action, CancellationToken ct = default)
     {
         var kind = action.Provider ?? DefaultProvider;
+        if (kind == ProviderKind.WindowsAI) return await OnDeviceTransformAsync(text, action, ct);
         var model = action.Model.Trim();
         if (model.Length == 0) model = DefaultModel(kind);
         if (model.Length == 0 && kind == ProviderKind.ChatGPT)
@@ -330,5 +375,18 @@ public sealed class AppModel : ObservableObject, IValueStore
         var request = new AIRequest(DefaultPrompts.Instructions(action), DefaultPrompts.UserPayload(text), model,
             effort, action.WebSearch);
         return await ProviderFor(kind).CompleteAsync(request, ct);
+    }
+
+    /// The on-device model gets the Mac's prompts for its small model and can't search the web:
+    /// from memory it gets facts wrong.
+    private async Task<string> OnDeviceTransformAsync(string text, HotkeyAction action, CancellationToken ct)
+    {
+        if (action.WebSearch)
+            throw AIException.NotConfigured($"“{action.Name}” searches the web, which Windows AI can't do. "
+                + "In Settings → Actions, choose ChatGPT, OpenAI, Claude or Gemini for it, or turn off “Search the web and think longer”.");
+        var (instructions, input) = DefaultPrompts.OnDeviceRequest(action, text);
+        var request = new AIRequest(instructions, input, ProviderKind.WindowsAI.BuiltInModel(), "");
+        var result = await ProviderFor(ProviderKind.WindowsAI).CompleteAsync(request, ct);
+        return DefaultPrompts.CleanOnDeviceOutput(result, text, action);
     }
 }

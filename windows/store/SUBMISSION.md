@@ -1,7 +1,8 @@
 # Microsoft Store submission — HotkeyAI for Windows
 
 First release 1.0.0 (2026-11-24). Update 1.0.1 (section 10) went to certification on 2026-11-25.
-Next update: **1.0.4**, see section 13 (1.0.3 is in the Store since December 2026).
+Next update: **1.0.5**, see section 14 (1.0.4 is in the Store since 8 December 2026). Try Windows AI
+on a Copilot+ PC before submitting it.
 
 Everything to paste into Partner Center. Publisher account: the one that already
 publishes ReasonKey and Arrow Keys. Field lengths are checked by `windows/store/check-listing.py`.
@@ -82,6 +83,7 @@ THEY ARE ONLY EXAMPLES
 
 YOUR AI, YOUR ACCOUNT
 • Sign in with your ChatGPT Plus or Pro account, or use your own OpenAI, Anthropic (Claude) or Google Gemini API key.
+• On a Copilot+ PC, use Windows AI: the language model built into Windows rewrites your text on your PC. No account, no key, and your text stays on your PC.
 • Your text goes straight from your PC to the provider you chose. Keys and sign-in tokens are encrypted for your Windows account. No account with us, no analytics, no tracking.
 
 MADE FOR WINDOWS
@@ -91,7 +93,7 @@ MADE FOR WINDOWS
 
 HotkeyAI presses Ctrl+A, Ctrl+C and Ctrl+V for you, only in the field you are typing in and only when you press one of your shortcuts. Windows doesn't let apps type into programs running as administrator, so HotkeyAI can't change text there.
 
-An AI provider is required: a ChatGPT Plus or Pro plan, or an API key from OpenAI, Anthropic or Google (Google AI Studio offers free keys with a daily limit). HotkeyAI is open source: github.com/nauroman/HotkeyAI
+An AI provider is required: a ChatGPT Plus or Pro plan, or an API key from OpenAI, Anthropic or Google (Google AI Studio offers free keys with a daily limit). On a Copilot+ PC, Windows AI works without either. HotkeyAI is open source: github.com/nauroman/HotkeyAI
 
 **What's new in this version**
 New built-in actions: Do what the text says (Win+Alt+Shift+D), Fact-check (Win+Alt+Shift+F), Joke on this topic (Win+Alt+Shift+J) and Poem on this topic (Win+Alt+Shift+P). Fix in your language moves to Win+Alt+Shift+O for new users. Any action can now search the web and think longer. The built-in actions are only examples: change them or add your own in Settings → Actions. Already using HotkeyAI? The new actions are added at the end of your list, and your own actions and shortcuts stay as they are.
@@ -105,6 +107,7 @@ New built-in actions: Do what the text says (Win+Alt+Shift+D), Fact-check (Win+A
 - Any action can search the web and think longer
 - Works on the whole field, the selection, or the selection when there is one
 - Sign in with ChatGPT, or use an OpenAI, Claude or Gemini API key
+- On a Copilot+ PC, Windows AI rewrites your text on your PC, with no account or key
 - Restores your clipboard after every action
 - Keys and tokens encrypted for your Windows account; no analytics
 - Open source
@@ -143,7 +146,9 @@ How to test:
 
 Restricted capability runFullTrust: HotkeyAI is a Win32 desktop app. Full trust is used only to (a) register the user's global shortcuts with RegisterHotKey, (b) send Ctrl+A, Ctrl+C and Ctrl+V with SendInput to the focused window after the user presses one of those shortcuts, (c) read and restore the clipboard around that copy and paste, and (d) show a notification-area icon. It runs at the user's normal privilege level, does not install drivers or services, does not use a keyboard hook, does not read the screen and does not record typing.
 
-Network: HTTPS requests go only to the AI provider the user configured (api.openai.com, auth.openai.com for "Sign in with ChatGPT", api.anthropic.com or generativelanguage.googleapis.com). "Sign in with ChatGPT" opens the system browser and receives the OAuth redirect on a temporary listener at http://127.0.0.1:1455/auth/callback. The publisher runs no server and collects no data; API keys and tokens are stored encrypted with DPAPI in the package's local app data.
+Capability systemAIModels: used only by the optional "Windows AI (on-device)" provider, which runs the language model built into Windows (Windows App SDK, Microsoft.Windows.AI.Text.LanguageModel) on the PC. Settings shows it only on Copilot+ PCs that have this model; on other PCs it is hidden and the steps above don't change. Text processed with it never leaves the PC.
+
+Network: HTTPS requests go only to the AI provider the user configured (api.openai.com, auth.openai.com for "Sign in with ChatGPT", api.anthropic.com or generativelanguage.googleapis.com). "Sign in with ChatGPT" opens the system browser and receives the OAuth redirect on a temporary listener at http://127.0.0.1:1455/auth/callback. Windows AI makes no network requests. The publisher runs no server and collects no data; API keys and tokens are stored encrypted with DPAPI in the package's local app data.
 
 Source code and privacy policy: https://github.com/nauroman/HotkeyAI and https://nauroman.github.io/HotkeyAI/privacy.html
 ```
@@ -228,3 +233,42 @@ HotkeyAI for good; updates from 1.0.4 on bring it back.
 Repeat the steps of section 10 with `HotkeyAI_1.0.4.0.msixbundle` from the Windows run on main.
 What's new in this version: "From the next update on, HotkeyAI starts again by itself after the
 Microsoft Store updates it, back in the notification area."
+
+## 14. Update 1.0.5
+
+What changed: a new AI provider, **Windows AI (on-device)**, the language model built into Windows
+on Copilot+ PCs (Phi Silica, followed by Aion Instruct through the same API). It needs no account
+or key, and the text stays on the PC. Settings → AI Providers and each action's AI list show it only
+where Windows reports the model (Copilot+ PC, Windows 11 25H2 or later, not in China); a **Set up**
+button asks Windows to get the model when it isn't ready yet. It uses the short prompts of the Mac's
+Apple Intelligence and guesses the reply language from the text's script. It can't search the web:
+an action with web search turned on says so. ChatGPT stays the default for new users.
+
+The package changes too:
+- It depends on the Windows App Runtime 2.7 framework (`Microsoft.WindowsAppRuntime.2`). The Store
+  installs it with HotkeyAI, once per PC (about 50 MB; many PCs already have it). HotkeyAI's own
+  package grows by about 3 MB.
+- New capability `systemAIModels`, explained in the certification notes (section 8);
+  `MaxVersionTested` is 10.0.26226.0.
+
+Before submitting, try it on a Copilot+ PC. Windows AI works only in an installed package, so the
+easiest way is a package flight: Partner Center → HotkeyAI → Package flights, a flight group with the
+tester's Microsoft account, and the 1.0.5 bundle. Check:
+- the Windows AI card in Settings → AI Providers (Status, Set up);
+- Improve in English on Russian text: Windows may refuse to answer in another language than the input
+  (LanguageMismatch or UnsupportedLanguage), and HotkeyAI then shows that message;
+- Fix in your language, Do what the text says, the joke and the poem in Russian and in English;
+- a long text (the model's context is small) and an action with web search.
+
+Then repeat the steps of section 10 with `HotkeyAI_1.0.5.0.msixbundle` from the Windows run on main,
+and also update in Partner Center:
+- **Store listings → Description** and **Product features**: the Windows AI lines in section 7;
+- **Submission options → Notes for certification**: section 8 (the systemAIModels paragraph and
+  "Windows AI makes no network requests").
+
+What's new in this version: "On a Copilot+ PC, HotkeyAI can now use Windows AI, the language model
+built into Windows: your text stays on your PC, with no account or key. Choose it in Settings →
+AI Providers, for every action or only for some."
+
+Once 1.0.5 is live, add Windows AI to the website: the AI table in `docs/index.html` (and the line
+"Apple Intelligence isn't available on Windows"), next to Apple Intelligence.

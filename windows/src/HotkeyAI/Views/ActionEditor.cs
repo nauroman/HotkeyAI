@@ -38,10 +38,10 @@ public sealed class ActionEditor : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(FailedWarning));
         OnPropertyChanged(nameof(ConflictWarning));
-        if (e.PropertyName == nameof(AppModel.DefaultProvider))
+        if (e.PropertyName is nameof(AppModel.DefaultProvider) or nameof(AppModel.HasOnDeviceModel))
         {
-            // Only the "Default (…)" title changes; rebuild the list just then, not while the
-            // combo box is writing back its own selection.
+            // Only the "Default (…)" title or the Windows AI entry changes; rebuild the list just
+            // then, not while the combo box is writing back its own selection.
             _providerChoices = null;
             OnPropertyChanged(nameof(ProviderChoices));
         }
@@ -50,8 +50,11 @@ public sealed class ActionEditor : ObservableObject, IDisposable
             OnPropertyChanged(nameof(ProviderChoice));
             OnPropertyChanged(nameof(Provider));
             OnPropertyChanged(nameof(ShowEffort));
+            OnPropertyChanged(nameof(ShowModel));
             OnPropertyChanged(nameof(ModelHint));
+            OnPropertyChanged(nameof(WebSearchNote));
         }
+        if (e.PropertyName == nameof(HotkeyAction.WebSearch)) OnPropertyChanged(nameof(WebSearchNote));
     }
 
     public ProviderKind Kind => Action.Provider ?? _model.DefaultProvider;
@@ -62,7 +65,7 @@ public sealed class ActionEditor : ObservableObject, IDisposable
     public IReadOnlyList<Choice> ProviderChoices => _providerChoices ??=
     [
         new("", $"Default ({_model.DefaultProvider.ShortName()})"),
-        .. ProviderInfo.All.Select(k => new Choice(k.Id(), k.DisplayName())),
+        .. _model.ProviderChoices(Action.Provider).Select(k => new Choice(k.Id(), k.DisplayName())),
     ];
 
     /// "" means the default provider.
@@ -82,6 +85,15 @@ public sealed class ActionEditor : ObservableObject, IDisposable
     public IReadOnlyList<Choice> EffortChoices => Efforts;
 
     public bool ShowEffort => Kind is ProviderKind.ChatGPT or ProviderKind.OpenAI or ProviderKind.Anthropic;
+
+    /// Windows AI has one model, the one Windows provides.
+    public bool ShowModel => Kind != ProviderKind.WindowsAI;
+
+    public string WebSearchNote => Kind != ProviderKind.WindowsAI
+        ? "Before answering, the AI looks things up on the web and thinks longer (High reasoning effort unless you choose one above). Slower, and uses more of your plan or API credit."
+        : Action.WebSearch
+            ? "Windows AI works offline and can't search the web, so this action won't run with it. Choose ChatGPT, OpenAI, Claude or Gemini above, or turn this off."
+            : "Not available with Windows AI, which works offline.";
 
     public string ModelHint => _model.DefaultModel(Kind) is { Length: > 0 } model
         ? $"Leave empty to use the {Kind.ShortName()} default: {model}."

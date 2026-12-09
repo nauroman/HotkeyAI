@@ -16,9 +16,28 @@
     <!-- WPF0001: Application.ThemeMode (the Windows 11 look) is marked experimental.
          WFO0003: WinForms prefers its own DPI API, but this is a WPF app: DPI awareness belongs in app.manifest. -->
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <!-- Windows AI (the on-device model) comes from the Windows App Runtime framework package,
+         which the MSIX declares as a dependency (packaging/AppxManifest.xml); the Store installs it
+         with HotkeyAI. Nothing starts the runtime at launch: a run outside the package (self-test,
+         dotnet run) simply has no on-device model (Platform/WindowsAI.cs). -->
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <WindowsAppSdkBootstrapInitialize>false</WindowsAppSdkBootstrapInitialize>
+    <WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
+    <WindowsAppSdkUndockedRegFreeWinRTInitialize>false</WindowsAppSdkUndockedRegFreeWinRTInitialize>
+    <!-- No MRT Core resources here: Build-Msix.ps1 makes the package's resources.pri itself,
+         and makepri.exe would stop the build on a Mac. -->
+    <EnableCoreMrtTooling>false</EnableCoreMrtTooling>
+    <ExpandPriResources>false</ExpandPriResources>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\HotkeyAI.Core\HotkeyAI.Core.csproj" />
     <Resource Include="Assets\HotkeyAI.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Same version for both, and the framework MinVersion in packaging/AppxManifest.xml.
+         The Runtime package only supplies build settings and, for Test-Msix.ps1, the framework
+         .msix; none of it is copied into HotkeyAI's package. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
   </ItemGroup>
 </Project>

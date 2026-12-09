@@ -87,7 +87,15 @@ $signtool = Get-ChildItem $bin -Directory | Where-Object Name -match '^10\.' | S
 & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $signed
 if ($LASTEXITCODE) { throw 'Signing the test package failed' }
 
-Add-AppxPackage -Path $signed
+# The package depends on the Windows App Runtime framework (Windows AI). The Store installs it with
+# HotkeyAI; here it comes from the NuGet package the build restored.
+[xml]$project = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\HotkeyAI\HotkeyAI.csproj') -Raw
+$runtimeVersion = ($project.Project.ItemGroup.PackageReference | Where-Object Include -eq 'Microsoft.WindowsAppSDK.Runtime').Version
+$nuget = ((& dotnet nuget locals global-packages --list) -replace '^global-packages:\s*', '').Trim()
+$framework = Join-Path $nuget "microsoft.windowsappsdk.runtime\$runtimeVersion\tools\MSIX\win10-x64\Microsoft.WindowsAppRuntime.2.msix"
+if (!(Test-Path -LiteralPath $framework)) { throw "Windows App Runtime framework not found: $framework" }
+
+Add-AppxPackage -Path $signed -DependencyPath $framework
 $app = Get-AppxPackage -Name HotkeyAI.CI
 if (!$app) { throw 'Package registration failed' }
 try {

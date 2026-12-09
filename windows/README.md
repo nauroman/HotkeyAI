@@ -10,7 +10,7 @@ script), as a self-contained app for the Microsoft Store.
 | Menu bar icon | Notification-area icon (left click: Settings, right click: actions and Quit) |
 | ⌥⌘E, ⌥⇧⌘O/D/F/J/P | **Win+Alt+E**, **Win+Alt+Shift+O/D/F/J/P** — the same keys left of the space bar. Ctrl+Alt is avoided: it is AltGr on many European layouts. |
 | ⌘A ⌘C ⌘V via CGEvent | Ctrl+A Ctrl+C Ctrl+V via SendInput. No permission needed; Windows blocks it only for apps running as administrator. |
-| Apple Intelligence (default) | Not available. **ChatGPT sign-in** is the default; OpenAI, Claude and Gemini keys work as on the Mac. |
+| Apple Intelligence (default) | **Windows AI**, the on-device model of Copilot+ PCs (Windows AI APIs), offered only where the PC has it. **ChatGPT sign-in** stays the default; OpenAI, Claude and Gemini keys work as on the Mac. |
 | Keychain | DPAPI-encrypted files (only the signed-in Windows user can read them) |
 | SMAppService login item | MSIX startup task (off until the user turns it on) |
 | Banner at the top of the screen | Banner above the taskbar, never takes focus |
@@ -50,7 +50,10 @@ dotnet run --project windows\tests\HotkeyAI.EndToEnd -- build\msix-work\x64\Hotk
 ```
 
 A build run outside the package keeps its settings in `%LOCALAPPDATA%\HotkeyAI` and uses the
-per-user Run key for "Open at sign-in". `HotkeyAI.exe --self-test <folder>` checks hotkeys,
+per-user Run key for "Open at sign-in". It has no Windows AI either: that needs the package identity, its
+`systemAIModels` capability and the Windows App Runtime framework the package depends on (the Store
+installs it with HotkeyAI; `Test-Msix.ps1` takes it from the restored `Microsoft.WindowsAppSDK.Runtime`
+NuGet package). `HotkeyAI.exe --self-test <folder>` checks hotkeys,
 clipboard, DPAPI and the windows, and saves pictures of the settings pages.
 
 The GitHub workflow `.github/workflows/windows.yml` runs all of this on `windows-2022`: unit tests,
