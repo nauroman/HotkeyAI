@@ -126,7 +126,7 @@
                             <ComboBox Grid.Column="1" ItemsSource="{Binding ProviderChoices}" DisplayMemberPath="Title"
                                       SelectedValuePath="Value" SelectedValue="{Binding ProviderChoice}" />
                         </Grid>
-                        <Grid Style="{StaticResource Row}">
+                        <Grid Style="{StaticResource Row}" Visibility="{Binding ShowModel, Converter={StaticResource Visible}}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="140" />
                                 <ColumnDefinition Width="*" />
@@ -146,8 +146,7 @@
                         </Grid>
                         <CheckBox Margin="0,12,0,0" IsChecked="{Binding Action.WebSearch}"
                                   Content="Search the web and think longer" />
-                        <TextBlock Style="{StaticResource Caption}"
-                                   Text="Before answering, the AI looks things up on the web and thinks longer (High reasoning effort unless you choose one above). Slower, and uses more of your plan or API credit." />
+                        <TextBlock Style="{StaticResource Caption}" Text="{Binding WebSearchNote}" />
                     </StackPanel>
                 </Border>
 

@@ -73,7 +73,9 @@ public partial class App : Application
         KeyLabels.Install();
         SystemTheme.AllowDarkMenus();
         var dataDirectory = SettingsStore.DefaultDirectory;
-        Model = new AppModel(new SettingsStore(dataDirectory), new DpapiSecretStore(dataDirectory));
+        Model = new AppModel(new SettingsStore(dataDirectory), new DpapiSecretStore(dataDirectory), new WindowsOnDeviceModel());
+        // Whether this PC has Windows AI decides which providers the pickers offer.
+        Dispatcher.InvokeAsync(Model.RefreshOnDeviceStatus, DispatcherPriority.ApplicationIdle);
         Model.ChatGPT.OpenBrowser = url =>
         {
             WindowInfo.OpenUrl(url);

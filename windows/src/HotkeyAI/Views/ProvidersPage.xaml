@@ -20,6 +20,34 @@
                 </StackPanel>
             </Border>
 
+            <!-- Windows AI: only on a PC that has it (Copilot+ PCs, HotkeyAI from the Store) -->
+            <Border Style="{StaticResource Card}" Visibility="{Binding Model.HasOnDeviceModel, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <TextBlock Text="Windows AI — on this PC" Style="{StaticResource SectionTitle}" />
+                    <Grid Style="{StaticResource Row}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Status" Style="{StaticResource Label}" />
+                        <TextBlock Grid.Column="1" Text="✓ Ready" Style="{StaticResource Success}"
+                                   Visibility="{Binding Model.OnDeviceStatus.IsReady, Converter={StaticResource Visible}}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                    Visibility="{Binding Model.OnDeviceStatus.IsReady, Converter={StaticResource Hidden}}">
+                            <TextBlock Text="{Binding Model.OnDeviceStatus.Message}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <Button Content="Set up" Click="PrepareOnDevice_Click"
+                                    Visibility="{Binding Model.OnDeviceStatus.NeedsSetup, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="Windows is setting up its model…" Style="{StaticResource Caption}"
+                               Visibility="{Binding OnDeviceProvider.IsLoading, Converter={StaticResource Visible}}" />
+                    <TextBlock Text="{Binding OnDeviceProvider.LoadError}" Style="{StaticResource Error}"
+                               Visibility="{Binding OnDeviceProvider.LoadError, Converter={StaticResource Present}}" />
+                    <TextBlock Style="{StaticResource Caption}"
+                               Text="Windows' own model on Copilot+ PCs. No account, key or internet needed: your text never leaves this PC. It can't search the web, and long texts don't fit." />
+                </StackPanel>
+            </Border>
+
             <!-- ChatGPT -->
             <Border Style="{StaticResource Card}" DataContext="{Binding Model.ChatGPT}">
                 <StackPanel>
