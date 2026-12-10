@@ -63,6 +63,8 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
     echo "The tree has uncommitted changes (git status): a release is built only from a commit." >&2
     exit 1
   fi
+  # Sparkle's tools (generate_keys, sign_update) come with the package: a fresh clone has them only after this.
+  swift package resolve >/dev/null
   # The private half in this keychain must be the one whose public half the apps carry.
   KEYCHAIN_KEY="$("$SPARKLE_BIN/generate_keys" --account hotkeyai -p 2>/dev/null || true)"
   if [[ "$KEYCHAIN_KEY" != "$UPDATE_KEY" ]]; then
