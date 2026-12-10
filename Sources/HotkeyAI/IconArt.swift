@@ -126,11 +126,12 @@ enum IconArt {
     /// the y axis points up. `busy` swaps the sparkle for three dots.
     static func drawMenuGlyph(in ctx: CGContext, rect: CGRect, busy: Bool) {
         let s = min(rect.width, rect.height)
-        // 14 of 18 points: as tall as the system's own menu bar icons.
-        let key = CGRect(x: rect.midX - 0.39 * s, y: rect.midY - 0.39 * s, width: 0.78 * s, height: 0.78 * s)
+        // The measures Ambitype and ArrowKeys use too, so the three keycaps sit in the menu bar alike: a 15-point key on
+        // the 18-point canvas (as tall as most menu bar icons), a 1-point gap and a 1.5-point wall.
+        let key = CGRect(x: rect.midX - 7.5 / 18 * s, y: rect.midY - 7.5 / 18 * s, width: 15 / 18 * s, height: 15 / 18 * s)
         let radius = key.width * 60 / unit // the corners of docs/icon.svg
         // The wall is thicker than in the icon, so that it still shows at 18 points.
-        let wall = 0.08 * s, gap = 0.055 * s
+        let wall = 1.5 / 18 * s, gap = 1 / 18 * s
         let top = CGRect(x: key.minX, y: key.minY + wall + gap, width: key.width, height: key.height - wall - gap)
         let outline = roundedRect(key, radius: radius)
 
