@@ -32,10 +32,8 @@ func write(_ name: String, _ width: Int, _ height: Int, icon: Int) throws {
     try png(width: width, height: height, iconSize: icon).write(to: msixDir.appendingPathComponent(name))
 }
 
-// Application icon: PNG-compressed entries (supported since Windows Vista). The largest comes
-// first: WPF's Image shows an .ico's first entry (the Welcome window's 48-point icon), while the
-// shell picks the entry by size wherever it is.
-let icoSizes = [256, 64, 48, 40, 32, 24, 20, 16]
+// Application icon: PNG-compressed entries (supported since Windows Vista).
+let icoSizes = [16, 20, 24, 32, 40, 48, 64, 256]
 let images = icoSizes.map { png(width: $0, height: $0, iconSize: $0) }
 var ico = Data([0, 0, 1, 0, UInt8(icoSizes.count), 0])
 var offset = 6 + 16 * icoSizes.count
@@ -48,6 +46,9 @@ for (size, image) in zip(icoSizes, images) {
 }
 for image in images { ico.append(image) }
 try ico.write(to: icoPath)
+// The same icon as one 256-pixel PNG next to it, for the Welcome window: from an .ico, WPF's Image
+// takes the 48-pixel entry for a 48-point image and stretches it on a 150% or 200% display.
+try png(width: 256, height: 256, iconSize: 256).write(to: icoPath.deletingPathExtension().appendingPathExtension("png"))
 
 // MSIX logos. Scale variants let Windows pick a sharp image for each display scale;
 // targetsize variants are used for the taskbar, Start and Explorer.

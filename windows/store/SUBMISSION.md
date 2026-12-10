@@ -279,7 +279,8 @@ What changed: a new icon, the keycap of `docs/icon.svg` (a violet key with a cre
 same as on the Mac and the website. It replaces the app icon, the MSIX logos (Start, taskbar,
 Explorer), the icon of the Welcome and Settings windows and the notification-area icon, which is now
 in color like the app icon (it was a white or black outline that followed the taskbar's theme). The
-Welcome window shows the icon sharp: the .ico lists its largest image first, and WPF shows the first.
+Welcome window shows the icon from a 256-pixel PNG, so it is sharp on 150% and 200% displays too
+(WPF stretched the .ico's 48-pixel image).
 
 Repeat the steps of section 10 with `HotkeyAI_1.0.6.0.msixbundle` from the Windows run on main, and
 also replace in **Store listings → English (United States)**:
