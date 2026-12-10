@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.webp" width="112" height="112" alt="HotkeyAI icon">
+  <img src="docs/icon.svg" width="112" height="112" alt="HotkeyAI icon">
 </p>
 
 <h1 align="center">HotkeyAI</h1>

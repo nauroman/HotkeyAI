@@ -2,7 +2,6 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using HotkeyAI.Native;
 using HotkeyAI.Platform;
-using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
 namespace HotkeyAI;
@@ -34,16 +33,9 @@ internal sealed class TrayIcon : IDisposable
         {
             if (e.Button == Forms.MouseButtons.Left) _openSettings();
         };
-        SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
         runner.RunningChanged += (_, _) => SetBusy(runner.RunningActionName is not null);
         UpdateIcon();
         _icon.Visible = true;
-    }
-
-    private void OnPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
-    {
-        // Light/dark taskbar switches arrive as General preference changes.
-        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle) UpdateIcon();
     }
 
     private void SetBusy(bool busy)
@@ -55,9 +47,8 @@ internal sealed class TrayIcon : IDisposable
     private void UpdateIcon()
     {
         var size = Forms.SystemInformation.SmallIconSize.Width;
-        var color = SystemTheme.TaskbarUsesLight ? Color.FromArgb(0x1B, 0x1B, 0x1B) : Color.White;
         var previous = _current;
-        _current = TrayGlyph.Create(size, color, _busy);
+        _current = TrayGlyph.Create(size, _busy);
         _icon.Icon = _current;
         var name = _runner.RunningActionName;
         _icon.Text = name is null ? "HotkeyAI" : Truncate($"HotkeyAI — {name}…", 127);
@@ -113,7 +104,6 @@ internal sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
-        SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
         _icon.Visible = false;
         _icon.Dispose();
         if (_current is not null)
@@ -124,11 +114,17 @@ internal sealed class TrayIcon : IDisposable
     }
 }
 
-/// The keycap glyph from the Mac menu bar icon (Sources/HotkeyAI/IconArt.swift), drawn with
-/// GDI+ at the tray's pixel size in the taskbar's text color. `busy` swaps the sparkle for dots.
+/// The app icon, docs/icon.svg (drawn for the Mac in Sources/HotkeyAI/IconArt.swift): a violet
+/// keycap with a cream sparkle, drawn with GDI+ at the tray's pixel size. In color, like the other
+/// icons in the notification area; it reads on light and dark taskbars alike. `busy` swaps the
+/// sparkle for three dots.
 internal static class TrayGlyph
 {
-    public static Icon Create(int size, Color color, bool busy)
+    private static readonly Color Face = Color.FromArgb(0x5B, 0x3D, 0xF0);
+    private static readonly Color Edge = Color.FromArgb(0x32, 0x1D, 0x94);
+    private static readonly Color Legend = Color.FromArgb(0xFC, 0xF8, 0xF0);
+
+    public static Icon Create(int size, bool busy)
     {
         using var bitmap = new Bitmap(size, size);
         using (var g = Graphics.FromImage(bitmap))
@@ -136,62 +132,61 @@ internal static class TrayGlyph
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(Color.Transparent);
-            Draw(g, size, color, busy);
+            // One pixel of margin at 16-32 pixels, as other notification-area icons have.
+            var margin = Math.Max(1, (int)Math.Round(size / 32.0));
+            Draw(g, margin, size - 2 * margin, busy);
         }
         return Icon.FromHandle(bitmap.GetHicon());
     }
 
-    /// Same proportions as IconArt.drawMenuGlyph, with the y axis pointing down.
-    public static void Draw(Graphics g, float s, Color color, bool busy)
+    /// Draws the keycap into the square at (`origin`, `origin`) of side `side`. docs/icon.svg's
+    /// coordinates (466 units) point down, like GDI+'s.
+    public static void Draw(Graphics g, float origin, float side, bool busy)
     {
-        using var brush = new SolidBrush(color);
-        using var cap = new GraphicsPath(FillMode.Alternate);
-        cap.AddPath(RoundedRect(0.07f * s, 0.07f * s, 0.86f * s, 0.86f * s, 0.24f * s), false);
-        // Thicker bottom wall: a key seen slightly from the front.
-        cap.AddPath(RoundedRect(0.155f * s, 0.155f * s, 0.69f * s, 0.625f * s, 0.155f * s), false);
-        g.FillPath(brush, cap);
+        var k = side / 466f;
+        PointF P(float x, float y) => new(origin + x * k, origin + y * k);
 
-        var cy = 0.4675f * s;
+        using var edge = new GraphicsPath();
+        edge.AddLine(P(0, 350), P(466, 350));
+        edge.AddLine(P(466, 350), P(466, 413));
+        edge.AddBezier(P(466, 413), P(466, 443), P(444, 466), P(413, 466));
+        edge.AddLine(P(413, 466), P(53, 466));
+        edge.AddBezier(P(53, 466), P(22, 466), P(0, 443), P(0, 413));
+        edge.CloseFigure();
+
+        using var face = new GraphicsPath();
+        face.AddLine(P(60, 0), P(406, 0));
+        face.AddBezier(P(406, 0), P(440, 0), P(466, 26), P(466, 60));
+        face.AddLine(P(466, 60), P(466, 381));
+        face.AddBezier(P(466, 381), P(466, 412), P(445, 434), P(414, 434));
+        face.AddLine(P(414, 434), P(52, 434));
+        face.AddBezier(P(52, 434), P(21, 434), P(0, 412), P(0, 381));
+        face.AddLine(P(0, 381), P(0, 60));
+        face.AddBezier(P(0, 60), P(0, 26), P(26, 0), P(60, 0));
+        face.CloseFigure();
+
+        using (var brush = new SolidBrush(Edge)) g.FillPath(brush, edge);
+        using (var brush = new SolidBrush(Face)) g.FillPath(brush, face);
+
+        using var legend = new SolidBrush(Legend);
         if (busy)
         {
-            foreach (var x in new[] { 0.34f, 0.5f, 0.66f })
-                g.FillEllipse(brush, x * s - 0.06f * s, cy - 0.06f * s, 0.12f * s, 0.12f * s);
+            const float r = 34;
+            foreach (var x in new[] { 133f, 233f, 333f })
+            {
+                var c = P(x, 217);
+                g.FillEllipse(legend, c.X - r * k, c.Y - r * k, 2 * r * k, 2 * r * k);
+            }
         }
         else
         {
-            using var sparkle = Sparkle(new PointF(0.5f * s, cy), 0.235f * s);
-            g.FillPath(brush, sparkle);
+            using var sparkle = new GraphicsPath();
+            sparkle.AddBezier(P(232.5f, 69.5f), P(247.7f, 151.6f), P(306.3f, 212.4f), P(389.5f, 225.7f));
+            sparkle.AddBezier(P(389.5f, 225.7f), P(309.8f, 237.8f), P(248, 295.4f), P(232.5f, 376));
+            sparkle.AddBezier(P(232.5f, 376), P(218.5f, 295.8f), P(154.2f, 237.7f), P(75, 225.7f));
+            sparkle.AddBezier(P(75, 225.7f), P(158, 213.7f), P(218.3f, 151.2f), P(232.5f, 69.5f));
+            sparkle.CloseFigure();
+            g.FillPath(legend, sparkle);
         }
-    }
-
-    private static GraphicsPath RoundedRect(float x, float y, float w, float h, float r)
-    {
-        r = Math.Min(r, Math.Min(w, h) / 2);
-        var d = 2 * r;
-        var path = new GraphicsPath();
-        path.AddArc(x, y, d, d, 180, 90);
-        path.AddArc(x + w - d, y, d, d, 270, 90);
-        path.AddArc(x + w - d, y + h - d, d, d, 0, 90);
-        path.AddArc(x, y + h - d, d, d, 90, 90);
-        path.CloseFigure();
-        return path;
-    }
-
-    /// Four-point sparkle with concave sides (quadratic curves written as cubic Béziers).
-    private static GraphicsPath Sparkle(PointF c, float r, float waist = 0.26f)
-    {
-        PointF[] tips = [new(c.X, c.Y - r), new(c.X + r, c.Y), new(c.X, c.Y + r), new(c.X - r, c.Y)];
-        var path = new GraphicsPath();
-        for (var i = 0; i < 4; i++)
-        {
-            var a = tips[i];
-            var b = tips[(i + 1) % 4];
-            var control = new PointF(c.X + (a.X + b.X - 2 * c.X) * waist, c.Y + (a.Y + b.Y - 2 * c.Y) * waist);
-            var c1 = new PointF(a.X + 2f / 3 * (control.X - a.X), a.Y + 2f / 3 * (control.Y - a.Y));
-            var c2 = new PointF(b.X + 2f / 3 * (control.X - b.X), b.Y + 2f / 3 * (control.Y - b.Y));
-            path.AddBezier(a, c1, c2, b);
-        }
-        path.CloseFigure();
-        return path;
     }
 }

@@ -7,7 +7,8 @@
         WindowStartupLocation="CenterScreen">
     <StackPanel Margin="28,24,28,24">
         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-            <Image Source="/Assets/HotkeyAI.ico" Width="48" Height="48" Margin="0,0,14,0" />
+            <Image Source="/Assets/HotkeyAI.png" Width="48" Height="48" Margin="0,0,14,0"
+                   RenderOptions.BitmapScalingMode="HighQuality" />
             <TextBlock Text="Welcome to HotkeyAI" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
         </StackPanel>
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,10">
