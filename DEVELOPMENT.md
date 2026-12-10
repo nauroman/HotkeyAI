@@ -139,12 +139,21 @@ Developer ID signature and notarization, with no code changes.
 
 ## Icons
 
-The app icon (a keycap with an AI sparkle) and the single-color menu bar glyph are drawn in
-code in `Sources/HotkeyAI/IconArt.swift`. The menu bar uses a template image, so macOS
-recolors it for light and dark menu bars; while an action runs, the sparkle turns into "•••".
-`scripts/make-icons.sh` re-renders `Resources/AppIcon.icns`, `Resources/AppIcon-1024.png`
-and `Resources/MenuBarIcon/` (PNG @1x–3x and PDF, for an Xcode asset catalog set to
-"Template Image"). A preview sheet is written to `build/icons/preview.png`.
+The icon is `docs/icon.svg`: a violet keycap with a cream AI sparkle. `Sources/HotkeyAI/IconArt.swift`
+draws it in code (the same paths), in three forms:
+- as it is, for Windows and the website;
+- for the Mac, in Apple's icon shape: the key fills the squircle, so macOS 26 and later show it
+  as it is instead of on a gray tile;
+- as the single-color menu bar glyph: the key with the sparkle cut out and its front wall below a
+  thin gap. It is a template image, so macOS recolors it for light and dark menu bars; while an
+  action runs, the sparkle turns into "•••".
+
+`scripts/make-icons.sh` re-renders `Resources/AppIcon.icns`, `Resources/AppIcon-1024.png`, the
+asset catalog, `Resources/MenuBarIcon/` (PNG @1x–3x and PDF, for an Xcode asset catalog set to
+"Template Image") and `docs/icon.png` (the site's og:image). A preview sheet is written to
+`build/icons/preview.png`. To change the icon, change `docs/icon.svg` and the paths in
+`IconArt.swift` together, then run this script and `windows/packaging/make-assets.sh`. The
+Windows tray icon (`windows/src/HotkeyAI/TrayIcon.cs`) draws the same paths with GDI+.
 
 ## Layout
 
