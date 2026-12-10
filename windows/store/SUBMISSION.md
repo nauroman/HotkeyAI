@@ -272,3 +272,20 @@ AI Providers, for every action or only for some."
 
 Once 1.0.5 is live, add Windows AI to the website: the AI table in `docs/index.html` (and the line
 "Apple Intelligence isn't available on Windows"), next to Apple Intelligence.
+
+## 15. Update 1.0.6
+
+What changed: a new icon, the keycap of `docs/icon.svg` (a violet key with a cream sparkle), the
+same as on the Mac and the website. It replaces the app icon, the MSIX logos (Start, taskbar,
+Explorer), the icon of the Welcome and Settings windows and the notification-area icon, which is now
+in color like the app icon (it was a white or black outline that followed the taskbar's theme). The
+Welcome window shows the icon sharp: the .ico lists its largest image first, and WPF shows the first.
+
+Repeat the steps of section 10 with `HotkeyAI_1.0.6.0.msixbundle` from the Windows run on main, and
+also replace in **Store listings → English (United States)**:
+- **Store logos**: the 9:16 poster art and the 1:1 box art in `windows/store/images/` (section 7);
+- **Screenshots**: the Welcome window in `1-welcome.png` still has the old icon. Rebuild the three
+  with `windows/store/make-screenshots.sh` from that run's HotkeyAI-tests artifact first.
+
+What's new in this version: "HotkeyAI has a new icon: a keycap with a sparkle, in the notification
+area too."

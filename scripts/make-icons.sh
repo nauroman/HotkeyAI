@@ -1,6 +1,6 @@
 #!/bin/bash
-# Regenerates Resources/AppIcon.icns, Resources/AppIcon-1024.png and the
-# menu bar template glyphs from Sources/HotkeyAI/IconArt.swift.
+# Regenerates Resources/AppIcon.icns, Resources/AppIcon-1024.png, the menu bar template glyphs
+# and the website's docs/icon.png from Sources/HotkeyAI/IconArt.swift (the drawing of docs/icon.svg).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,6 +11,7 @@ iconutil -c icns build/icons/AppIcon.iconset -o Resources/AppIcon.icns
 cp build/icons/AppIcon-1024.png Resources/AppIcon-1024.png
 mkdir -p Resources/MenuBarIcon
 cp build/icons/MenuBarIconTemplate*.png build/icons/MenuBarIconTemplate.pdf Resources/MenuBarIcon/
+cp build/icons/icon-512.png docs/icon.png
 echo "Icons updated. Preview: build/icons/preview.png"
 
 # Asset catalog for the Xcode / App Store build.

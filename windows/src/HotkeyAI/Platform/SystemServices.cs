@@ -185,9 +185,6 @@ internal static class SystemTheme
     /// Apps (windows, banners) use the light theme.
     public static bool AppsUseLight => ReadFlag("AppsUseLightTheme");
 
-    /// The taskbar and tray use the light theme.
-    public static bool TaskbarUsesLight => ReadFlag("SystemUsesLightTheme");
-
     private delegate int SetPreferredAppModeFn(int mode);
 
     private delegate void FlushMenuThemesFn();

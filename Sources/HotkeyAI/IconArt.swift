@@ -1,28 +1,101 @@
 import CoreGraphics
 import Foundation
 
-/// Vector artwork for the app icon and the menu bar glyph: a keycap with an AI sparkle.
-/// Pure CoreGraphics, shared by the app (menu bar, drawn live at any scale) and
-/// scripts/icons (which renders the .icns and PNG/PDF assets).
+/// Vector artwork for the app icon and the menu bar glyph: a violet keycap with a cream AI sparkle,
+/// as drawn in docs/icon.svg. Pure CoreGraphics, shared by the app (menu bar, drawn live at any
+/// scale), scripts/icons (the Mac .icns, the PNG/PDF assets and the website's PNG) and
+/// windows/packaging (the Windows icon and MSIX logos).
 enum IconArt {
 
-    // MARK: Shapes
+    // MARK: The keycap of docs/icon.svg
 
-    /// Four-point sparkle with concave sides.
-    static func sparkle(center c: CGPoint, radius r: CGFloat, waist: CGFloat = 0.26) -> CGPath {
-        let tips = [CGPoint(x: c.x, y: c.y + r), CGPoint(x: c.x + r, y: c.y),
-                    CGPoint(x: c.x, y: c.y - r), CGPoint(x: c.x - r, y: c.y)]
-        let path = CGMutablePath()
-        path.move(to: tips[0])
-        for i in 0..<4 {
-            let a = tips[i], b = tips[(i + 1) % 4]
-            let control = CGPoint(x: c.x + (a.x + b.x - 2 * c.x) * waist,
-                                  y: c.y + (a.y + b.y - 2 * c.y) * waist)
-            path.addQuadCurve(to: b, control: control)
-        }
-        path.closeSubpath()
-        return path
+    /// Side of docs/icon.svg's square, in its own units. Its paths below use its coordinates,
+    /// with the y axis pointing down.
+    static let unit: CGFloat = 466
+
+    static let faceColor: UInt32 = 0x5B3DF0
+    static let edgeColor: UInt32 = 0x321D94
+    static let sparkleColor: UInt32 = 0xFCF8F0
+
+    private static func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+    /// The front wall below the top (`hotkeyai-edge`).
+    static let edge: CGPath = {
+        let p = CGMutablePath()
+        p.move(to: pt(0, 350))
+        p.addLine(to: pt(466, 350))
+        p.addLine(to: pt(466, 413))
+        p.addCurve(to: pt(413, 466), control1: pt(466, 443), control2: pt(444, 466))
+        p.addLine(to: pt(53, 466))
+        p.addCurve(to: pt(0, 413), control1: pt(22, 466), control2: pt(0, 443))
+        p.closeSubpath()
+        return p
+    }()
+
+    /// The top of the key (`hotkeyai-face`).
+    static let face: CGPath = {
+        let p = CGMutablePath()
+        p.move(to: pt(60, 0))
+        p.addLine(to: pt(406, 0))
+        p.addCurve(to: pt(466, 60), control1: pt(440, 0), control2: pt(466, 26))
+        p.addLine(to: pt(466, 381))
+        p.addCurve(to: pt(414, 434), control1: pt(466, 412), control2: pt(445, 434))
+        p.addLine(to: pt(52, 434))
+        p.addCurve(to: pt(0, 381), control1: pt(21, 434), control2: pt(0, 412))
+        p.addLine(to: pt(0, 60))
+        p.addCurve(to: pt(60, 0), control1: pt(0, 26), control2: pt(26, 0))
+        p.closeSubpath()
+        return p
+    }()
+
+    /// Four-point sparkle with concave sides (`hotkeyai-sparkle`).
+    static let sparkle: CGPath = {
+        let p = CGMutablePath()
+        p.move(to: pt(232.5, 69.5))
+        p.addCurve(to: pt(389.5, 225.7), control1: pt(247.7, 151.6), control2: pt(306.3, 212.4))
+        p.addCurve(to: pt(232.5, 376), control1: pt(309.8, 237.8), control2: pt(248, 295.4))
+        p.addCurve(to: pt(75, 225.7), control1: pt(218.5, 295.8), control2: pt(154.2, 237.7))
+        p.addCurve(to: pt(232.5, 69.5), control1: pt(158, 213.7), control2: pt(218.3, 151.2))
+        p.closeSubpath()
+        return p
+    }()
+
+    /// Where the sparkle's four arms meet, and its height, in docs/icon.svg's units.
+    static let sparkleCenter = pt(232.5, 225.7)
+    static let sparkleHeight: CGFloat = 376 - 69.5
+
+    /// Maps docs/icon.svg's square (y down) onto `rect` (y up).
+    static func transform(into rect: CGRect) -> CGAffineTransform {
+        let k = rect.width / unit
+        return CGAffineTransform(a: k, b: 0, c: 0, d: -k, tx: rect.minX, ty: rect.maxY)
     }
+
+    static func path(_ path: CGPath, _ transform: CGAffineTransform) -> CGPath {
+        var t = transform
+        return path.copy(using: &t)!
+    }
+
+    /// The sparkle at `height`, its arms meeting at `center` (y up).
+    static func sparkle(center c: CGPoint, height: CGFloat) -> CGPath {
+        let k = height / sparkleHeight
+        let t = CGAffineTransform(a: k, b: 0, c: 0, d: -k,
+                                  tx: c.x - sparkleCenter.x * k, ty: c.y + sparkleCenter.y * k)
+        return path(sparkle, t)
+    }
+
+    /// docs/icon.svg as it is, filling the square `rect`: the Windows icon, the website.
+    static func drawKeycap(in ctx: CGContext, rect: CGRect) {
+        let t = transform(into: rect)
+        ctx.saveGState()
+        for (shape, hex) in [(edge, edgeColor), (face, faceColor), (sparkle, sparkleColor)] {
+            ctx.addPath(path(shape, t))
+            ctx.setFillColor(color(hex))
+            ctx.fillPath()
+        }
+        ctx.restoreGState()
+    }
+
+    // MARK: Shapes
 
     static func roundedRect(_ rect: CGRect, radius: CGFloat) -> CGPath {
         let r = min(radius, rect.width / 2, rect.height / 2)
@@ -48,107 +121,77 @@ enum IconArt {
 
     // MARK: Menu bar glyph (monochrome template)
 
-    /// Draws the glyph with the context's current fill color. `rect` is the full canvas;
+    /// Draws the keycap in one color with the context's current fill color: the top with the
+    /// sparkle cut out, and below it, past a thin gap, the front wall. `rect` is the full canvas;
     /// the y axis points up. `busy` swaps the sparkle for three dots.
     static func drawMenuGlyph(in ctx: CGContext, rect: CGRect, busy: Bool) {
         let s = min(rect.width, rect.height)
-        let o = CGPoint(x: rect.midX - s / 2, y: rect.midY - s / 2)
-        func R(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
-            CGRect(x: o.x + x * s, y: o.y + y * s, width: w * s, height: h * s)
-        }
-        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: o.x + x * s, y: o.y + y * s) }
+        // 14 of 18 points: as tall as the system's own menu bar icons.
+        let key = CGRect(x: rect.midX - 0.39 * s, y: rect.midY - 0.39 * s, width: 0.78 * s, height: 0.78 * s)
+        let radius = key.width * 60 / unit // the corners of docs/icon.svg
+        // The wall is thicker than in the icon, so that it still shows at 18 points.
+        let wall = 0.08 * s, gap = 0.055 * s
+        let top = CGRect(x: key.minX, y: key.minY + wall + gap, width: key.width, height: key.height - wall - gap)
+        let outline = roundedRect(key, radius: radius)
 
-        // Keycap outline: thicker bottom wall reads as a key seen slightly from the front.
-        let cap = CGMutablePath()
-        cap.addPath(roundedRect(R(0.07, 0.07, 0.86, 0.86), radius: 0.24 * s))
-        cap.addPath(roundedRect(R(0.155, 0.22, 0.69, 0.625), radius: 0.155 * s))
-        ctx.addPath(cap)
+        ctx.saveGState()
+        ctx.addPath(outline)
+        ctx.clip()
+        ctx.addPath(outline)
+        ctx.addPath(roundedRect(top.insetBy(dx: -gap, dy: -gap), radius: radius + gap))
         ctx.fillPath(using: .evenOdd)
+        ctx.restoreGState()
 
+        ctx.addPath(roundedRect(top, radius: radius))
+        let center = CGPoint(x: top.midX, y: top.midY)
         if busy {
-            for x in [0.34, 0.5, 0.66] as [CGFloat] {
-                ctx.addEllipse(in: CGRect(x: o.x + x * s - 0.06 * s, y: o.y + 0.5325 * s - 0.06 * s,
-                                          width: 0.12 * s, height: 0.12 * s))
+            let d = 0.14 * s
+            for dx in [-0.18 * s, 0, 0.18 * s] {
+                ctx.addEllipse(in: CGRect(x: center.x + dx - d / 2, y: center.y - d / 2, width: d, height: d))
             }
-            ctx.fillPath()
         } else {
-            ctx.addPath(sparkle(center: P(0.5, 0.5325), radius: 0.235 * s))
-            ctx.fillPath()
+            ctx.addPath(sparkle(center: center, height: 0.8 * top.height))
         }
+        ctx.fillPath(using: .evenOdd)
     }
 
-    // MARK: App icon (color)
+    // MARK: App icon (Mac)
 
-    private static func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
+    static func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
         CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
     }
 
-    private static func gradient(_ colors: [CGColor], _ locations: [CGFloat]) -> CGGradient {
-        CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray,
-                   locations: locations)!
-    }
-
-    /// Draws the full-color icon on a square canvas of `size` points (1024-point grid,
-    /// body inset per Apple's macOS icon template).
+    /// Draws the Mac icon on a square canvas of `size` points (1024-point grid, body inset per
+    /// Apple's macOS icon template). It is docs/icon.svg with the macOS icon shape: the key fills
+    /// the squircle, so macOS shows it as it is instead of putting it on a gray tile. The top is
+    /// the same squircle raised by the wall's height, as in the SVG.
     static func drawAppIcon(in ctx: CGContext, size: CGFloat) {
         ctx.saveGState()
         ctx.scaleBy(x: size / 1024, y: size / 1024)
 
-        // Body
-        let body = squircle(in: CGRect(x: 100, y: 100, width: 824, height: 824))
+        let body = CGRect(x: 100, y: 100, width: 824, height: 824)
+        let outline = squircle(in: body)
+        let k = body.width / unit
+
         ctx.saveGState()
         ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: color(0x000000, 0.28))
-        ctx.addPath(body)
-        ctx.setFillColor(color(0x4A35E0))
+        ctx.addPath(outline)
+        ctx.setFillColor(color(edgeColor))
         ctx.fillPath()
         ctx.restoreGState()
 
         ctx.saveGState()
-        ctx.addPath(body)
+        ctx.addPath(outline)
         ctx.clip()
-        ctx.drawLinearGradient(gradient([color(0x8F6BFF), color(0x5B3DF0), color(0x2F2AB8)], [0, 0.55, 1]),
-                               start: CGPoint(x: 300, y: 924), end: CGPoint(x: 724, y: 100), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        ctx.drawRadialGradient(gradient([color(0xFFFFFF, 0.28), color(0xFFFFFF, 0)], [0, 1]),
-                               startCenter: CGPoint(x: 330, y: 860), startRadius: 0,
-                               endCenter: CGPoint(x: 330, y: 860), endRadius: 560, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        ctx.restoreGState()
-
-        // Keycap base (front and side walls) with a soft shadow
-        let base = roundedRect(CGRect(x: 252, y: 226, width: 520, height: 530), radius: 118)
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -30), blur: 50, color: color(0x14104F, 0.45))
-        ctx.addPath(base)
-        ctx.setFillColor(color(0xB9BDE6))
+        ctx.addPath(path(outline, CGAffineTransform(translationX: 0, y: (unit - 434) * k)))
+        ctx.setFillColor(color(faceColor))
         ctx.fillPath()
         ctx.restoreGState()
-        ctx.saveGState()
-        ctx.addPath(base)
-        ctx.clip()
-        ctx.drawLinearGradient(gradient([color(0xDADDF7), color(0xA4A8DA)], [0, 1]),
-                               start: CGPoint(x: 512, y: 756), end: CGPoint(x: 512, y: 226), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        ctx.restoreGState()
 
-        // Keycap top surface
-        let top = roundedRect(CGRect(x: 290, y: 318, width: 444, height: 410), radius: 86)
-        ctx.saveGState()
-        ctx.addPath(top)
-        ctx.clip()
-        ctx.drawLinearGradient(gradient([color(0xFFFFFF), color(0xEEF0FC)], [0, 1]),
-                               start: CGPoint(x: 512, y: 728), end: CGPoint(x: 512, y: 318), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        ctx.restoreGState()
-
-        // Sparkles
-        let sparkleGradient = gradient([color(0x7C4DFF), color(0xC04CF0), color(0xFF5FA2)], [0, 0.55, 1])
-        for (center, radius) in [(CGPoint(x: 498, y: 512), CGFloat(146)), (CGPoint(x: 652, y: 650), CGFloat(50))] {
-            ctx.saveGState()
-            ctx.addPath(sparkle(center: center, radius: radius))
-            ctx.clip()
-            ctx.drawLinearGradient(sparkleGradient,
-                                   start: CGPoint(x: center.x - radius, y: center.y + radius),
-                                   end: CGPoint(x: center.x + radius, y: center.y - radius), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-            ctx.restoreGState()
-        }
+        ctx.addPath(path(sparkle, transform(into: body)))
+        ctx.setFillColor(color(sparkleColor))
+        ctx.fillPath()
 
         ctx.restoreGState()
     }
