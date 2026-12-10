@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The newest version of HotkeyAI for Mac as downloaded from the website, read once a day by the installed apps
+     (the Mac App Store version is updated by the App Store). Written and signed with the update key by
+     scripts/build-installer.sh (the signature is the comment at the end): any change needs a new signature, and
+     the apps refuse a list without a valid one. -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>HotkeyAI</title>
+    <link>https://nauroman.github.io/HotkeyAI/</link>
+    <item>
+      <title>HotkeyAI 1.0 (build 5)</title>
+      <pubDate>Thu, 10 Dec 2026 06:22:00 +0000</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/nauroman/HotkeyAI/releases/tag/v1.0-build5</sparkle:fullReleaseNotesLink>
+      <enclosure url="https://github.com/nauroman/HotkeyAI/releases/download/v1.0-build5/HotkeyAI-1.0-build5.zip" type="application/octet-stream" sparkle:edSignature="sKIjvpD1C2zucdYcrZjiexcAkvRxzHgnUjzVMbfJ5FHEiCCJFJXNwhKx+gb7+1Mt3O3UWlUwDu53EBpCSrozCQ==" length="1987712"/>
+    </item>
+  </channel>
+</rss>
+<!-- sparkle-signatures:
+edSignature: 5cazbpkkLFSTiwTMbf2ewB0ZRJ9VDnL++WVUpa9qr95adLYZIUNK1+9Ofmc5DHkhdHfcvCYFY4u1pCAlSkPfCQ==
+length: 1336
+-->

@@ -148,7 +148,9 @@ Releasing a version of the download:
    checks the build number is above the published one, builds a universal app signed with Developer ID,
    notarizes and staples the app and `build/release/HotkeyAI.pkg`, and writes the update
    (`HotkeyAI-<version>-build<build>.zip`) and the signed `build/release/appcast.xml`. `<profile>` is a
-   `notarytool store-credentials` profile of team B7UFH23G3L (Ambitype's works).
+   `notarytool store-credentials` profile of team B7UFH23G3L (Ambitype's works). Run it with the Mac
+   unlocked: notarytool keeps the profile in a keychain that is locked while the screen is, and then
+   says "No Keychain password item found for profile".
 3. Publish, in this order, with the commands the script prints: the GitHub release with the package
    and the zip, then `docs/appcast.xml` as it is (it is signed: any change breaks it) through a pull
    request. Installed copies see the update within a day of the merge.
@@ -158,9 +160,10 @@ The update key is made once on the release Mac (`.build/artifacts/sparkle/Sparkl
 `UPDATE_KEY` in `scripts/build-installer.sh`. Keep a copy of the private half
 (`generate_keys --account hotkeyai -x <file>`): without it no installed copy can be updated again.
 
-The first release of the package also switches the website and README.md from the disk image to
+The website and README.md link to
 `https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg` (every release keeps that file
-name), and says in `docs/privacy.html` that the downloaded Mac app checks the website once a day.
+name; build 5 was the first), and `docs/privacy.html` says that the downloaded Mac app checks the website
+once a day.
 
 ## Mac App Store
 
