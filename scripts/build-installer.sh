@@ -34,7 +34,9 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 
 # Where the apps look for updates, and the public half of the update key (the private half signs the zip).
 FEED_URL="https://nauroman.github.io/HotkeyAI/appcast.xml"
-UPDATE_KEY=""
+# Made on 2026-12-09 in the login keychain of the release Mac (generate_keys --account hotkeyai). Never change it:
+# installed copies accept only updates signed with its private half.
+UPDATE_KEY="FvYv5pjrIdA0j8mHfuEUGZ+fPu4SpKRwHvclRmqvq0Q="
 RELEASES="https://github.com/nauroman/HotkeyAI/releases"
 SPARKLE_BIN=.build/artifacts/sparkle/Sparkle/bin
 

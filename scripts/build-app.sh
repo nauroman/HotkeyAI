@@ -90,8 +90,9 @@ cp Resources/licenses/Sparkle-LICENSE.txt "$APP/Contents/Resources/licenses/"
 # macOS ties permissions (Accessibility, Keychain) to the signature. A certificate keeps
 # them across rebuilds; an ad-hoc signature must be re-approved after every rebuild.
 if [ -z "${SIGN_IDENTITY:-}" ]; then
+  # `|| true`: without the certificate grep finds nothing, and with pipefail that would end the script silently.
   SIGN_IDENTITY="$(security find-identity -p codesigning 2>/dev/null \
-    | grep '"HotkeyAI Local Signing"' | head -1 | awk '{print $2}')"
+    | grep '"HotkeyAI Local Signing"' | head -1 | awk '{print $2}' || true)"
 fi
 if [ -z "$SIGN_IDENTITY" ]; then
   echo "warning: no signing certificate; using ad-hoc (run scripts/make-signing-cert.sh)" >&2
