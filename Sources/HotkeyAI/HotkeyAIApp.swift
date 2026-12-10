@@ -6,6 +6,12 @@ struct HotkeyAIApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     private let state = AppState.shared
 
+    init() {
+        // Before the menu bar menu exists: SwiftUI builds it before applicationDidFinishLaunching and doesn't build it
+        // again for the updater, so started any later, the menu (left or right click) had no "Check for Updates…".
+        Updater.shared.start()
+    }
+
     var body: some Scene {
         MenuBarExtra {
             MenuContent()
@@ -95,8 +101,8 @@ enum ProjectPage {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // First: the menus offer "Check for Updates…" only in a build that updates itself.
-        Updater.shared.start()
+        // The updater is running already (HotkeyAIApp.init): the menus offer "Check for Updates…" only in a build that
+        // updates itself.
         installMainMenu()
         AppState.shared.start()
         if ScreenshotMode.isOn {
