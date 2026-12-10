@@ -1,9 +1,10 @@
 <!doctype html>
-<!-- HotkeyAI is installed through the stores only. Windows: the Microsoft Store, no standalone installer.
+<!-- HotkeyAI is installed through the stores. Windows: the Microsoft Store, no standalone installer. Mac: until
+     the Mac App Store has it, HotkeyAI.pkg from GitHub Releases (always the latest release; it updates itself).
      MAC_APP_STORE: when Apple approves HotkeyAI, change data-mas="soon" to data-mas="live" below, then
-     remove the DMG (the "mas-soon" download blocks and the Mac entry in "Other ways to install"): the
+     remove the package (the "mas-soon" download blocks and the Mac entry in "Other ways to install"): the
      Mac App Store becomes the only Mac install. Its links already point to https://apps.apple.com/app/id6838563027
-     Then the GitHub downloads go away: DEVELOPMENT.md → Store-only distribution has the full checklist (deleting assets from
+     Then the GitHub downloads go away: DEVELOPMENT.md → Distribution has the full checklist (deleting assets from
      past releases needs the owner's yes). -->
 <html lang="en" data-os="any" data-mas="soon">
 <head>
@@ -96,7 +97,7 @@
 
   /* Buttons. As on our other sites, Mac and Windows are always offered side by side with the same
      weight, so a visitor sees both platforms at once; the visitor's own comes first (see the script).
-     The Mac button is the DMG until the Mac App Store version is live. Stacked full width on a phone. */
+     The Mac button is the package from GitHub until the Mac App Store version is live. Stacked full width on a phone. */
   .btns { display: flex; flex-wrap: wrap; gap: var(--s3); }
   @media (max-width: 480px) { .platforms .store { flex: 1 1 100%; } }
   .store, .btn { display: inline-flex; flex-direction: column; justify-content: center; min-height: 52px; padding: var(--s2) var(--s5);
@@ -349,7 +350,7 @@
         <p class="lead">Write in any app on Mac or Windows and press one shortcut. HotkeyAI rewrites the text in the field you are typing in: clear, natural English, or your own language without the mistakes.</p>
         <p class="no-going-back">It’s so handy that once you start using it, there’s no going back to fixing drafts by hand.</p>
         <div class="btns platforms" id="hero-install">
-          <a class="store mas-soon" data-for="mac" href="https://github.com/nauroman/HotkeyAI/releases/download/v1.0-build4/HotkeyAI-1.0.dmg"><small>Free download</small><b>HotkeyAI for Mac</b></a>
+          <a class="store mas-soon" data-for="mac" href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg"><small>Free download</small><b>HotkeyAI for Mac</b></a>
           <a class="store mas-live" data-for="mac" href="https://apps.apple.com/app/id6838563027"><small>Free on the Mac App Store</small><b>HotkeyAI for Mac</b></a>
           <a class="store" data-for="win" href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX"><small>Free in the Microsoft Store</small><b>HotkeyAI for Windows</b></a>
         </div>
@@ -358,7 +359,7 @@
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Open source</li>
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>No HotkeyAI account</li>
         </ul>
-        <p class="other-link"><span class="mas-soon">The Mac download is signed and notarized by Apple. </span><a href="#other">Other ways to install</a></p>
+        <p class="other-link"><span class="mas-soon">The Mac download is signed and notarized by Apple, and it updates itself. </span><a href="#other">Other ways to install</a></p>
       </div>
 
       <div class="desk">
@@ -542,8 +543,8 @@
           </div>
           <p class="small mas-live">The Mac App Store installs HotkeyAI and keeps it up to date.</p>
           <div class="mas-soon">
-            <p class="small">Apple is reviewing HotkeyAI for the Mac App Store. Until it arrives, download the same app, signed and notarized by Apple:</p>
-            <div class="btns" style="margin-top:var(--s3)"><a class="btn" href="https://github.com/nauroman/HotkeyAI/releases/download/v1.0-build4/HotkeyAI-1.0.dmg">Download HotkeyAI 1.0 (.dmg)</a></div>
+            <p class="small">Apple is reviewing HotkeyAI for the Mac App Store. Until it arrives, download the same app, signed and notarized by Apple. It keeps itself up to date.</p>
+            <div class="btns" style="margin-top:var(--s3)"><a class="btn" href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">Download HotkeyAI (.pkg)</a></div>
           </div>
         </div>
         <div data-for="win">
@@ -561,7 +562,7 @@
         <p>Use these when the store isn't available in your country or region, or when a work or school computer blocks it.</p>
         <dl>
           <dt>Mac</dt>
-          <dd><a href="https://github.com/nauroman/HotkeyAI/releases/download/v1.0-build4/HotkeyAI-1.0.dmg">HotkeyAI-1.0.dmg</a> (1.7 MB): open it and drag HotkeyAI to Applications. It is signed with Developer ID and notarized by Apple. It needs macOS 14 or later, the same as the Mac App Store version, so it doesn't help on an older Mac. It doesn't update itself: get new versions from <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
+          <dd><a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">HotkeyAI.pkg</a> (1.9 MB): open it and follow the installer, which puts HotkeyAI in Applications and opens it. It is signed with Developer ID and notarized by Apple, and it keeps itself up to date: once a day it checks for a new version and installs it while you're away from the Mac. It needs macOS 14 or later, the same as the Mac App Store version, so it doesn't help on an older Mac. If you installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't update itself. Every version is on <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
           <dt>Windows</dt>
           <dd>There is no direct download yet; HotkeyAI for Windows comes from the <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX">Microsoft Store</a>. If your work computer blocks the Store, ask your IT department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).</dd>
         </dl>
@@ -580,7 +581,7 @@
         <div data-for="mac">
           <h3>On a Mac</h3>
           <ol>
-            <li><span><b>Install.</b> <span class="mas-live">Get HotkeyAI from the Mac App Store</span><span class="mas-soon">Open the disk image and drag HotkeyAI to Applications</span>, then open it. The keycap icon appears in the menu bar.</span></li>
+            <li><span><b>Install.</b> <span class="mas-live">Get HotkeyAI from the Mac App Store, then open it.</span><span class="mas-soon">Open HotkeyAI.pkg and follow the installer: it puts HotkeyAI in Applications and opens it.</span> The keycap icon appears in the menu bar.</span></li>
             <li><span><b>Allow keyboard access.</b> HotkeyAI opens System Settings → Privacy &amp; Security → Accessibility. Turn on HotkeyAI.</span></li>
             <li><span><b>Try it.</b> Type something in Notes or Mail and press <span class="keys" role="img" aria-label="Option Command E"><kbd>⌥</kbd><kbd>⌘</kbd><kbd>E</kbd></span>.</span></li>
             <li><span><b>No Apple Intelligence?</b> Sign in with ChatGPT or paste an API key in HotkeyAI → Settings → AI Providers.</span></li>
@@ -637,7 +638,7 @@
         <p class="intro">Free for Mac and Windows. <a href="#other">Other ways to install</a></p>
       </div>
       <div class="btns platforms" id="closing-install">
-        <a class="store mas-soon" data-for="mac" href="https://github.com/nauroman/HotkeyAI/releases/download/v1.0-build4/HotkeyAI-1.0.dmg"><small>Free download</small><b>HotkeyAI for Mac</b></a>
+        <a class="store mas-soon" data-for="mac" href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg"><small>Free download</small><b>HotkeyAI for Mac</b></a>
         <a class="store mas-live" data-for="mac" href="https://apps.apple.com/app/id6838563027"><small>Free on the Mac App Store</small><b>HotkeyAI for Mac</b></a>
         <a class="store" data-for="win" href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX"><small>Free in the Microsoft Store</small><b>HotkeyAI for Windows</b></a>
       </div>
