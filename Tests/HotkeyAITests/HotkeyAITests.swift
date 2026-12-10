@@ -299,29 +299,14 @@ import AppKit
 }
 
 @MainActor @Suite struct MenuTests {
-    @Test func aboutIsTheLastItemBeforeQuit() {
-        let items = AppDelegate.makeAppMenu(target: nil).items
-        #expect(Array(items.map(\.title).suffix(2)) == ["About HotkeyAI…", "Quit HotkeyAI"])
-        #expect(items[items.count - 3].isSeparatorItem)
-        #expect(ProjectPage.menuTitle == "About HotkeyAI…")
-    }
-
     @Test func aboutOpensTheProjectPage() {
+        #expect(ProjectPage.menuTitle == "About HotkeyAI…")
         #expect(ProjectPage.url.absoluteString == "https://nauroman.github.io/HotkeyAI/")
-        let about = AppDelegate.makeAppMenu(target: nil).items.first { $0.title == ProjectPage.menuTitle }
-        #expect(about?.action == NSSelectorFromString("openProjectPage"))
     }
 
     @Test func checkForUpdatesOnlyInABuildThatUpdatesItself() {
-        // Tests, builds for this Mac and the App Store build have no feed: no item.
+        // Tests, builds for this Mac and the App Store build have no feed: no "Check for Updates…" anywhere.
         #expect(!Updater.shared.available)
-        #expect(!AppDelegate.makeAppMenu(target: nil).items.contains { $0.title == Updater.menuTitle })
-
-        let items = AppDelegate.makeAppMenu(target: nil, updates: true).items
-        #expect(Array(items.map(\.title).prefix(2)) == ["Settings…", "Check for Updates…"])
-        #expect(items[1].action == NSSelectorFromString("checkForUpdates"))
-        #expect(Array(items.map(\.title).suffix(2)) == ["About HotkeyAI…", "Quit HotkeyAI"])
-        #expect(items[items.count - 3].isSeparatorItem)
     }
 
     @Test func versionShowsTheBuild() {

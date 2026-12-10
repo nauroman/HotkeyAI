@@ -129,8 +129,9 @@ does (`Sources/HotkeyAI/Updater.swift`):
   before it is unpacked, then its code signature. Nothing about the user is sent.
 - It downloads a newer build (a higher `CFBundleVersion`) by itself and installs it once nobody has used
   the Mac for 5 minutes and no action is running, or at quit, then starts the new version.
-- "Check for Updates…" is in the menu bar icon's menu, in the HotkeyAI menu and in Settings → General →
-  About. The words exist only in that build.
+- "Check for Updates…" is in the menu bar icon's menu (build 6 on), in the HotkeyAI menu of the menu bar
+  while Settings is in front (build 7 on) and in Settings → General → About. The words exist only in that
+  build.
 - HotkeyAI is sandboxed (the same container as the App Store version, so settings carry over), so
   Sparkle's installer runs as its XPC service: `SUEnableInstallerLauncherService` and two mach-lookup
   exceptions, `<bundle ID>-spks` and `-spki`, added by `build-app.sh` only when `FEED_URL` is set.

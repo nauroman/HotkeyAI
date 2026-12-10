@@ -8,17 +8,17 @@
     <title>HotkeyAI</title>
     <link>https://nauroman.github.io/HotkeyAI/</link>
     <item>
-      <title>HotkeyAI 1.0 (build 6)</title>
-      <pubDate>Thu, 10 Dec 2026 20:57:39 +0000</pubDate>
-      <sparkle:version>6</sparkle:version>
+      <title>HotkeyAI 1.0 (build 7)</title>
+      <pubDate>Thu, 10 Dec 2026 21:24:42 +0000</pubDate>
+      <sparkle:version>7</sparkle:version>
       <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/nauroman/HotkeyAI/releases/tag/v1.0-build6</sparkle:fullReleaseNotesLink>
-      <enclosure url="https://github.com/nauroman/HotkeyAI/releases/download/v1.0-build6/HotkeyAI-1.0-build6.zip" type="application/octet-stream" sparkle:edSignature="uhVQetl9qoV2SbqGEMx1boWktQljAnfdpI7otP0VsMS9a+c57vk0rg41q1NpTox+6JAxbOby6jgOp9ti9m70AQ==" length="1987738"/>
+      <sparkle:fullReleaseNotesLink>https://github.com/nauroman/HotkeyAI/releases/tag/v1.0-build7</sparkle:fullReleaseNotesLink>
+      <enclosure url="https://github.com/nauroman/HotkeyAI/releases/download/v1.0-build7/HotkeyAI-1.0-build7.zip" type="application/octet-stream" sparkle:edSignature="clezJJ7sVyuiFSZE7CuDoXFUg7dmo0H9mQtUiqJB25k8GJQD7rASz1PClQoiNtFoiiB4arohHpD1cVdfy+beAQ==" length="1990576"/>
     </item>
   </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: UL34mCUzQx+E4jFtAJ+J8mnaoSCC0X7XfEv18nV3dRM7A70f3L8Zz9p3vvMWOOpObeLCrYS+j+OYVwzjg9wGCA==
+edSignature: eNMRMNMKcB07VELAeJxkgCD8gF84hLiDRqDt+1nziZDZkjatDH8f4MYRtdP0nbV1j31lT5jQho/st0KMYsIVDg==
 length: 1336
 -->
