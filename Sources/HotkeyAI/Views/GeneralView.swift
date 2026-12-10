@@ -94,7 +94,7 @@ struct GeneralView: View {
             }
 
             Section("About") {
-                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")
+                LabeledContent("Version", value: ProjectPage.versionDescription)
                 Text("Your text is sent only to the AI provider chosen for the action. API keys and sign-in tokens are stored in your Keychain.")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 16) {
@@ -102,6 +102,16 @@ struct GeneralView: View {
                         Link(link.title, destination: link.url)
                     }
                 }
+#if canImport(Sparkle)
+                if Updater.shared.available {
+                    LabeledContent {
+                        Button(Updater.menuTitle) { Updater.shared.checkForUpdates() }
+                    } label: {
+                        Text("Updates")
+                        Text(Updater.settingsNote)
+                    }
+                }
+#endif
             }
         }
         .formStyle(.grouped)

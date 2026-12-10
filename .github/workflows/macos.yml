@@ -3,9 +3,9 @@ name: macOS
 on:
   push:
     branches: [main]
-    paths: ['Sources/**', 'Tests/**', 'Package.swift', 'scripts/test.sh', '.github/workflows/macos.yml']
+    paths: ['Sources/**', 'Tests/**', 'Resources/**', 'Package.swift', 'Package.resolved', 'HotkeyAI.xcodeproj/**', 'scripts/test.sh', 'scripts/build-app.sh', '.github/workflows/macos.yml']
   pull_request:
-    paths: ['Sources/**', 'Tests/**', 'Package.swift', 'scripts/test.sh', '.github/workflows/macos.yml']
+    paths: ['Sources/**', 'Tests/**', 'Resources/**', 'Package.swift', 'Package.resolved', 'HotkeyAI.xcodeproj/**', 'scripts/test.sh', 'scripts/build-app.sh', '.github/workflows/macos.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,3 +26,40 @@ jobs:
 
       - name: Unit tests
         run: scripts/test.sh
+
+      # A build for this Mac carries Sparkle but never updates itself: no list of versions.
+      - name: App bundle
+        run: |
+          scripts/build-app.sh
+          test -d build/HotkeyAI.app/Contents/Frameworks/Sparkle.framework
+          test -f build/HotkeyAI.app/Contents/Resources/licenses/Sparkle-LICENSE.txt
+          if /usr/libexec/PlistBuddy -c 'Print :SUFeedURL' build/HotkeyAI.app/Contents/Info.plist 2>/dev/null; then
+            echo "A build without FEED_URL reads a list of versions." >&2; exit 1
+          fi
+
+      # The download's build: the update keys, and what the sandboxed app needs for Sparkle's installer.
+      - name: App bundle that updates itself
+        run: |
+          FEED_URL=https://example.invalid/appcast.xml UPDATE_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= scripts/build-app.sh
+          INFO=build/HotkeyAI.app/Contents/Info.plist
+          for key in SUFeedURL SUPublicEDKey SUVerifyUpdateBeforeExtraction SURequireSignedFeed SUEnableInstallerLauncherService; do
+            /usr/libexec/PlistBuddy -c "Print :$key" "$INFO" >/dev/null
+          done
+          codesign -d --entitlements - build/HotkeyAI.app > entitlements.txt 2>&1
+          grep -q 'com.nauroman.HotkeyAI-spks' entitlements.txt
+          grep -q 'com.nauroman.HotkeyAI-spki' entitlements.txt
+          test -d build/HotkeyAI.app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc
+          codesign --verify --strict --deep build/HotkeyAI.app
+
+      # The Mac App Store build: compiled by Xcode without Sparkle and without any words about updates
+      # (guideline 2.4.5: only the App Store updates it).
+      - name: App Store build has no updater
+        run: |
+          xcodebuild -project HotkeyAI.xcodeproj -scheme HotkeyAI -configuration Release \
+            -destination "generic/platform=macOS" -derivedDataPath build/xcode CODE_SIGNING_ALLOWED=NO build -quiet
+          APP=build/xcode/Build/Products/Release/HotkeyAI.app
+          test -x "$APP/Contents/MacOS/HotkeyAI"
+          if [ -e "$APP/Contents/Frameworks/Sparkle.framework" ]; then echo "Sparkle is in the App Store build." >&2; exit 1; fi
+          if strings "$APP/Contents/MacOS/HotkeyAI" | grep -i -E 'sparkle|SUFeedURL|Check for Updates'; then
+            echo "The App Store build mentions updates." >&2; exit 1
+          fi

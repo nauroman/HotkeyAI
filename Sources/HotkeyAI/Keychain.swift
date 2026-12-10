@@ -7,7 +7,7 @@ import Security
 /// application identifier (team ID + bundle ID): no other app can read them, and there is
 /// no "Always Allow" prompt a user could click through. That needs a provisioning profile,
 /// which the Mac App Store build has. Builds without one (local builds, the Developer ID
-/// disk image) get errSecMissingEntitlement and use the login keychain instead, where the
+/// download) get errSecMissingEntitlement and use the login keychain instead, where the
 /// item's access list names only this app. Items saved there by earlier versions move to
 /// the data protection keychain the first time they are read.
 enum Keychain {
