@@ -285,8 +285,8 @@ Welcome window shows the icon from a 256-pixel PNG, so it is sharp on 150% and 2
 Repeat the steps of section 10 with `HotkeyAI_1.0.6.0.msixbundle` from the Windows run on main, and
 also replace in **Store listings → English (United States)**:
 - **Store logos**: the 9:16 poster art and the 1:1 box art in `windows/store/images/` (section 7);
-- **Screenshots**: the Welcome window in `1-welcome.png` still has the old icon. Rebuild the three
-  with `windows/store/make-screenshots.sh` from that run's HotkeyAI-tests artifact first.
+- **Screenshots**: the three in `windows/store/screenshots/`, rebuilt from the 1.0.6 self-test
+  (the new icon in the Welcome window, and the six actions; the listing still shows the first three).
 
 What's new in this version: "HotkeyAI has a new icon: a keycap with a sparkle, in the notification
 area too."
