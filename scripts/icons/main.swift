@@ -28,6 +28,9 @@ for base in [16, 32, 128, 256, 512] {
     }
 }
 try write(bitmap(width: 1024, height: 1024) { IconArt.drawAppIcon(in: $0, size: 1024) }, "AppIcon-1024.png")
+// The website's PNG (og:image): docs/icon.svg as it is.
+try write(bitmap(width: 512, height: 512) { IconArt.drawKeycap(in: $0, rect: CGRect(x: 0, y: 0, width: 512, height: 512)) },
+          "icon-512.png")
 
 // Monochrome menu bar glyph: black on transparent, used as a template image (18 pt).
 for (scale, suffix) in [(1, ""), (2, "@2x"), (3, "@3x")] {

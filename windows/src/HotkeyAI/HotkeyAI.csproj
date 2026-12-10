@@ -32,6 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\HotkeyAI.Core\HotkeyAI.Core.csproj" />
     <Resource Include="Assets\HotkeyAI.ico" />
+    <Resource Include="Assets\HotkeyAI.png" />
   </ItemGroup>
   <ItemGroup>
     <!-- Same version for both, and the framework MinVersion in packaging/AppxManifest.xml.

@@ -11,16 +11,11 @@ try? fm.removeItem(at: msixDir)
 try fm.createDirectory(at: msixDir, withIntermediateDirectories: true)
 try fm.createDirectory(at: storeDir, withIntermediateDirectories: true)
 
-/// The Mac icon keeps Apple's margin around its body (80% of the canvas). Windows icons use
-/// almost the whole square, so the same drawing is enlarged to fill `fill` of it.
+/// The keycap of docs/icon.svg as it is (the Mac icon reshapes it to Apple's squircle), filling
+/// `fill` of the square: Windows icons use almost all of it.
 func drawWindowsIcon(_ ctx: CGContext, size: CGFloat, fill: CGFloat = 0.92) {
-    let scale = fill * 1024 / 824
-    ctx.saveGState()
-    ctx.translateBy(x: size / 2, y: size / 2)
-    ctx.scaleBy(x: scale, y: scale)
-    ctx.translateBy(x: -size / 2, y: -size / 2)
-    IconArt.drawAppIcon(in: ctx, size: size)
-    ctx.restoreGState()
+    let side = size * fill
+    IconArt.drawKeycap(in: ctx, rect: CGRect(x: (size - side) / 2, y: (size - side) / 2, width: side, height: side))
 }
 
 /// PNG of `width`×`height` pixels with the icon centered at `iconSize` pixels; transparent elsewhere.
@@ -51,6 +46,9 @@ for (size, image) in zip(icoSizes, images) {
 }
 for image in images { ico.append(image) }
 try ico.write(to: icoPath)
+// The same icon as one 256-pixel PNG next to it, for the Welcome window: from an .ico, WPF's Image
+// takes the 48-pixel entry for a 48-point image and stretches it on a 150% or 200% display.
+try png(width: 256, height: 256, iconSize: 256).write(to: icoPath.deletingPathExtension().appendingPathExtension("png"))
 
 // MSIX logos. Scale variants let Windows pick a sharp image for each display scale;
 // targetsize variants are used for the taskbar, Start and Explorer.
@@ -73,7 +71,8 @@ for t in [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256] {
 try png(width: 300, height: 300, iconSize: 300).write(to: storeDir.appendingPathComponent("StoreLogo-300x300.png"))
 try png(width: 1080, height: 1080, iconSize: 1080).write(to: storeDir.appendingPathComponent("BoxArt-1080x1080.png"))
 
-// 9:16 poster art (the main Store logo on Windows 10/11): the icon and the name on the icon's gradient.
+// 9:16 poster art (the main Store logo on Windows 10/11): the icon and the name on the cream of
+// its sparkle.
 func poster(width W: Int, height H: Int) -> Data {
     let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0,
                         space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -82,9 +81,8 @@ func poster(width W: Int, height H: Int) -> Data {
         CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }
-    let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-                              colors: [c(0x8F6BFF), c(0x5B3DF0), c(0x2F2AB8)] as CFArray, locations: [0, 0.55, 1])!
-    ctx.drawLinearGradient(gradient, start: CGPoint(x: 0, y: H), end: CGPoint(x: W, y: 0), options: [])
+    ctx.setFillColor(c(0xF7F4EE))
+    ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
     let icon = CGFloat(W) * 0.62
     ctx.saveGState()
     ctx.translateBy(x: (CGFloat(W) - icon) / 2, y: CGFloat(H) * 0.42)
@@ -95,11 +93,11 @@ func poster(width W: Int, height H: Int) -> Data {
     style.alignment = .center
     ("HotkeyAI" as NSString).draw(in: CGRect(x: 0, y: CGFloat(H) * 0.25, width: CGFloat(W), height: CGFloat(W) * 0.2),
         withAttributes: [.font: NSFont.systemFont(ofSize: CGFloat(W) * 0.14, weight: .bold),
-                         .foregroundColor: NSColor.white, .paragraphStyle: style])
+                         .foregroundColor: NSColor(cgColor: c(0x1E1838))!, .paragraphStyle: style])
     ("Rewrite text with one shortcut" as NSString).draw(
         in: CGRect(x: 0, y: CGFloat(H) * 0.19, width: CGFloat(W), height: CGFloat(W) * 0.1),
         withAttributes: [.font: NSFont.systemFont(ofSize: CGFloat(W) * 0.055, weight: .medium),
-                         .foregroundColor: NSColor(white: 1, alpha: 0.85), .paragraphStyle: style])
+                         .foregroundColor: NSColor(cgColor: c(0x5E5873))!, .paragraphStyle: style])
     NSGraphicsContext.current = nil
     return NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!
 }

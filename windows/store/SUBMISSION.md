@@ -1,8 +1,9 @@
 # Microsoft Store submission — HotkeyAI for Windows
 
 First release 1.0.0 (2026-11-24). Update 1.0.1 (section 10) went to certification on 2026-11-25.
-1.0.5 (section 14, Windows AI) is in the Store since December 2026. For the next update, add a section
-after 14 and raise `<Version>` first (section 2).
+1.0.5 (section 14, Windows AI) is in the Store since December 2026. Next update: **1.0.6**, see
+section 15 (the new icon). For the one after it, add a section after 15 and raise `<Version>` first
+(section 2).
 
 Everything to paste into Partner Center. Publisher account: the one that already
 publishes ReasonKey and Arrow Keys. Field lengths are checked by `windows/store/check-listing.py`.
@@ -272,3 +273,21 @@ AI Providers, for every action or only for some."
 
 1.0.5 went out without that test, at the publisher's choice. Once it was live, the website got Windows AI
 next to Apple Intelligence: the AI table, the notes under it and under Download, and the Windows setup steps.
+
+## 15. Update 1.0.6
+
+What changed: a new icon, the keycap of `docs/icon.svg` (a violet key with a cream sparkle), the
+same as on the Mac and the website. It replaces the app icon, the MSIX logos (Start, taskbar,
+Explorer), the icon of the Welcome and Settings windows and the notification-area icon, which is now
+in color like the app icon (it was a white or black outline that followed the taskbar's theme). The
+Welcome window shows the icon from a 256-pixel PNG, so it is sharp on 150% and 200% displays too
+(WPF stretched the .ico's 48-pixel image).
+
+Repeat the steps of section 10 with `HotkeyAI_1.0.6.0.msixbundle` from the Windows run on main, and
+also replace in **Store listings → English (United States)**:
+- **Store logos**: the 9:16 poster art and the 1:1 box art in `windows/store/images/` (section 7);
+- **Screenshots**: the three in `windows/store/screenshots/`, rebuilt from the 1.0.6 self-test
+  (the new icon in the Welcome window, and the six actions; the listing still shows the first three).
+
+What's new in this version: "HotkeyAI has a new icon: a keycap with a sparkle, in the notification
+area too."
