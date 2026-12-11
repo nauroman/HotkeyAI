@@ -24,7 +24,9 @@ When the Mac App Store version goes live, both apps are in their stores and the 
    comment at the top of the file).
 2. Remove the download from the website: the `mas-soon` download blocks and the Mac entry in
    "Other ways to install".
-3. Remove the download from README.md: the badge at the top and the Mac entry under Install.
+3. In README.md, replace the "Download for Mac" badges (at the top and under Install) with a Mac App
+   Store badge linking to https://apps.apple.com/app/id6838563027, and point the Mac entry under
+   Install to the Mac App Store.
 4. New GitHub releases carry source and notes only: no installers attached or advertised.
 5. Deleting the installers already attached to past releases needs the owner's yes first.
 6. Copies installed from the package keep reading `docs/appcast.xml`: they get a new version only as
