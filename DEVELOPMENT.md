@@ -22,8 +22,7 @@ When the Mac App Store version goes live, both apps are in their stores and the 
 
 1. In `docs/index.html`, change `data-mas="soon"` to `data-mas="live"` (see the `MAC_APP_STORE`
    comment at the top of the file).
-2. Remove the download from the website: the `mas-soon` download blocks and the Mac entry in
-   "Other ways to install".
+2. Remove the download from the website: the `mas-soon` elements.
 3. In README.md, replace the "Download for Mac" badges (at the top and under Install) with a Mac App
    Store badge linking to https://apps.apple.com/app/id6838563027, and point the Mac entry under
    Install to the Mac App Store.
