@@ -229,6 +229,7 @@
   .points b { color: var(--ink); font-weight: 600; }
   .shot { margin: 0; justify-self: center; width: min(100%, 456px); }
   .shot img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--rule); box-shadow: 0 24px 48px -28px var(--shadow), 0 1px 3px var(--shadow); background: #fff; }
+  .shot img.os-win { max-width: 340px; } /* Windows lists the six actions in a taller column than the Mac. */
   .shot figcaption { margin-top: var(--s3); font-size: 15px; color: var(--ink-2); }
   @media (max-width: 860px) { .actions-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s6); } .shot { justify-self: start; } }
 
@@ -408,7 +409,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2 id="shortcuts-title">Six ready-made actions</h2>
-        <p class="intro">They work in any text field. HotkeyAI takes the text, sends it to the AI you chose, and puts the result back in the same place. Your clipboard is restored afterwards. <b>The actions are only examples:</b> change their prompts and shortcuts, delete them, or <a href="#actions">add your own</a>.</p>
+        <p class="intro">They work in any text field. HotkeyAI takes the text, sends it to the AI you chose, and puts the result back in the same place. Your clipboard is restored afterwards. To stop an action while it works, press its shortcut again. <b>The actions are only examples:</b> change their prompts and shortcuts, delete them, or <a href="#actions">add your own</a>.</p>
       </div>
       <div class="shortcut-row">
         <div class="meta">
@@ -525,9 +526,9 @@
         </ul>
       </div>
       <figure class="shot">
-        <img class="os-mac" src="images/settings-actions.webp" width="684" height="404" loading="lazy" alt="The Actions list in HotkeyAI Settings on a Mac: Improve in English (Option Command E), Fix in original language (Option Shift Command E) and Polish elegantly (original language), each turned on and using Apple Intelligence">
-        <img class="os-win" src="images/settings-actions-windows.png" width="396" height="326" loading="lazy" alt="The Actions list in HotkeyAI Settings on Windows: Improve in English (Windows Alt E), Fix in original language (Windows Alt Shift E) and Polish elegantly (original language), each turned on and using ChatGPT">
-        <figcaption>The Actions list in HotkeyAI Settings <span class="os-mac">on a Mac</span><span class="os-win">on Windows</span>. The third built-in action gets a shortcut when you give it one.</figcaption>
+        <img class="os-mac" src="images/settings-actions-mac.png" width="684" height="660" loading="lazy" alt="The Actions list in HotkeyAI Settings on a Mac: Improve in English (Option Command E), Fix in original language (Option Shift Command O), Do what the text says (Option Shift Command D), Fact-check (Option Shift Command F), Joke on this topic (Option Shift Command J) and Poem on this topic (Option Shift Command P), each turned on and using Apple Intelligence">
+        <img class="os-win" src="images/settings-actions-windows.png" width="582" height="868" loading="lazy" alt="The Actions list in HotkeyAI Settings on Windows: Improve in English (Windows Alt E), Fix in original language (Windows Alt Shift O), Do what the text says (Windows Alt Shift D), Fact-check (Windows Alt Shift F), Joke on this topic (Windows Alt Shift J) and Poem on this topic (Windows Alt Shift P), each turned on and using ChatGPT">
+        <figcaption>The Actions list in HotkeyAI Settings <span class="os-mac">on a Mac</span><span class="os-win">on Windows</span>: the six built-in actions, each with its own shortcut.</figcaption>
       </figure>
     </div>
   </section>
@@ -555,7 +556,7 @@
           <div class="btns">
             <a class="store" href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX"><small>Get it from</small><b>Microsoft Store</b></a>
           </div>
-          <p class="small">The Microsoft Store installs HotkeyAI and keeps it up to date.</p>
+          <p class="small">The Microsoft Store installs HotkeyAI and keeps it up to date. After an update, HotkeyAI starts again by itself.</p>
         </div>
       </div>
 
@@ -564,7 +565,7 @@
         <p>Use these when the store isn't available in your country or region, or when a work or school computer blocks it.</p>
         <dl>
           <dt>Mac</dt>
-          <dd><a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">HotkeyAI.pkg</a> (1.9 MB): open it and follow the installer, which puts HotkeyAI in Applications and opens it. It is signed with Developer ID and notarized by Apple, and it keeps itself up to date: once a day it checks for a new version and installs it while you're away from the Mac. It needs macOS 14 or later. If you installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't update itself. Every version is on <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
+          <dd><a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">HotkeyAI.pkg</a> (1.9 MB): open it and follow the installer, which puts HotkeyAI in Applications and opens it. It is signed with Developer ID and notarized by Apple, and it keeps itself up to date: once a day it checks for a new version and installs it while you're away from the Mac. To check right away, choose <b>Check for Updates…</b> in the HotkeyAI menu. It needs macOS 14 or later. If you installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't update itself. Every version is on <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
           <dt>Windows</dt>
           <dd>There is no direct download yet; HotkeyAI for Windows comes from the <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX">Microsoft Store</a>. If your work computer blocks the Store, ask your IT department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).</dd>
         </dl>
@@ -628,7 +629,9 @@
         <div><dt>Where is HotkeyAI after I open it?</dt><dd>It has no window. Look for the keycap icon in the menu bar on a Mac, or in the notification area of the taskbar on Windows. Click it for your actions and Settings.</dd></div>
         <div><dt>Something doesn’t work</dt><dd><a href="https://github.com/nauroman/HotkeyAI/issues/new">Open an issue on GitHub</a>. Say which computer you use and what the banner at the top of the screen (above the taskbar on Windows) said.</dd></div>
         <div><dt>The switch is on, but HotkeyAI still asks for access</dt><dd>In Accessibility settings, select HotkeyAI and remove it with <b>−</b>. Then choose <b>Allow keyboard access…</b> in the HotkeyAI menu and turn it on again.</dd></div>
-        <div><dt>Nothing changes in some Windows apps</dt><dd>Windows doesn’t let other apps type into apps that run as administrator, so HotkeyAI can’t change text there.</dd></div>
+        <div><dt>Nothing changes in some apps</dt><dd>HotkeyAI stays out of terminals, such as Terminal and iTerm on a Mac or Windows Terminal and Command Prompt: there select-all and copy do something else, so it can’t replace what you typed. Windows also doesn’t let other apps type into apps that run as administrator, so HotkeyAI can’t change text there.</dd></div>
+        <div><dt>Can I stop an action while it works?</dt><dd>Yes. Press its shortcut again, or choose <b>Cancel</b> in the HotkeyAI menu. Your text stays as it was, and your clipboard is put back.</dd></div>
+        <div><dt>The banner says the result is on the clipboard</dt><dd>HotkeyAI pastes only where you started. If you moved to another window while it worked (or another tab, on Windows), or the app was slow to copy your text, it leaves the result on the clipboard instead. Paste it with <span class="keys"><kbd>⌘V</kbd></span> on a Mac or <span class="keys"><kbd>Ctrl+V</kbd></span> on Windows.</dd></div>
       </dl>
     </div>
   </section>
