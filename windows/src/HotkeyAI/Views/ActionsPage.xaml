@@ -61,9 +61,28 @@
                                     </TextBlock.Text>
                                 </TextBlock>
                             </StackPanel>
+                            <!-- Orange when Windows or another app has the shortcut, as on the Mac. -->
                             <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="{Binding Shortcut, Converter={StaticResource ShortcutText}}" />
+                                       Text="{Binding Shortcut, Converter={StaticResource ShortcutText}}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Value="True">
+                                                <DataTrigger.Binding>
+                                                    <MultiBinding Converter="{StaticResource ShortcutFailed}">
+                                                        <Binding Path="Shortcut" />
+                                                        <Binding Path="DataContext.FailedShortcuts"
+                                                                 RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                                                    </MultiBinding>
+                                                </DataTrigger.Binding>
+                                                <Setter Property="Foreground" Value="#C25E00" />
+                                                <Setter Property="ToolTip" Value="Windows or another app already uses this shortcut." />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using HotkeyAI.Native;
 using HotkeyAI.Platform;
 using HotkeyAI.Views;
 
@@ -53,6 +54,24 @@ internal static class SelfTest
 
             Check("startupState", true, (await StartupRegistration.GetStateAsync()).ToString());
 
+            // The notification-area icon at the sizes Windows asks for at 100-200% scale: in color
+            // (the violet keycap of docs/icon.svg), not a black or white outline.
+            var trayColor = true;
+            foreach (var size in new[] { 16, 20, 24, 32 })
+            {
+                foreach (var busy in new[] { false, true })
+                {
+                    using var icon = TrayGlyph.Create(size, busy);
+                    using var bitmap = icon.ToBitmap();
+                    bitmap.Save(Path.Combine(folder, $"tray-{size}{(busy ? "-busy" : "")}.png"), System.Drawing.Imaging.ImageFormat.Png);
+                    // A pixel on the key's face, left of the sparkle and the dots (about 40, 140 in docs/icon.svg).
+                    var face = bitmap.GetPixel((int)(size * 0.13), (int)(size * 0.33));
+                    trayColor &= face.A == 255 && face.B > 200 && face.R < 130 && face.G < 100;
+                    Win32.DestroyIcon(icon.Handle);
+                }
+            }
+            Check("trayIconInColor", trayColor, new { trayColor, systemSize = System.Windows.Forms.SystemInformation.SmallIconSize.Width });
+
             app.Hud.Show("Improve in English…", HudStyle.Progress);
             await Task.Delay(500);
             if (app.Hud.Window is { } hud) Capture(hud, Path.Combine(folder, "banner-progress.png"));
@@ -68,6 +87,35 @@ internal static class SelfTest
                 Capture(app.SettingsWindow!, Path.Combine(folder, $"settings-{tab.ToString().ToLowerInvariant()}.png"));
             }
             Check("settingsWindow", app.SettingsWindow is { IsVisible: true });
+
+            // A shortcut Windows refused is orange in the action list (a picture to look at).
+            if (app.Model.Actions.FirstOrDefault(a => a is { Enabled: true, Shortcut: not null }) is { } taken)
+            {
+                var registered = app.Model.FailedShortcuts;
+                app.ShowSettings(SettingsTab.Actions);
+                app.Model.FailedShortcuts = new HashSet<KeyCombo> { taken.Shortcut! };
+                await Task.Delay(300);
+                Capture(app.SettingsWindow!, Path.Combine(folder, "settings-actions-failed-shortcut.png"));
+                app.Model.FailedShortcuts = registered;
+            }
+
+            // The Settings window opens again where, and as large as, it was closed.
+            var first = app.SettingsWindow!;
+            // Inside the 1024x768 screen of a CI runner.
+            first.Left = 40;
+            first.Top = 30;
+            first.Width = 900;
+            first.Height = 600;
+            await Task.Delay(300);
+            double[] expected = [first.Left, first.Top, first.ActualWidth, first.ActualHeight];
+            first.Close();
+            await Task.Delay(300);
+            app.ShowSettings();
+            await Task.Delay(600);
+            var second = app.SettingsWindow!;
+            double[] actual = [second.Left, second.Top, second.ActualWidth, second.ActualHeight];
+            Check("settingsWindowPlacement", !ReferenceEquals(first, second) && expected.Zip(actual).All(p => Math.Abs(p.First - p.Second) < 2),
+                new { expected, actual, same = expected.Zip(actual).All(p => Math.Abs(p.First - p.Second) < 2) });
 
             var welcome = new WelcomeWindow();
             welcome.Show();

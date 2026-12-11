@@ -46,6 +46,16 @@ public sealed class ShortcutText : IValueConverter
         throw new NotSupportedException();
 }
 
+/// [shortcut, failed shortcuts] → true when Windows refused to register the shortcut.
+public sealed class ShortcutFailed : IMultiValueConverter
+{
+    public object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.ElementAtOrDefault(0) is KeyCombo combo && values.ElementAtOrDefault(1) is IReadOnlySet<KeyCombo> failed && failed.Contains(combo);
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// [action provider id, default provider] → the provider's short name.
 public sealed class ProviderShortName : IMultiValueConverter
 {

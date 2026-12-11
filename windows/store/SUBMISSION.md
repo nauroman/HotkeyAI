@@ -283,6 +283,10 @@ in color like the app icon (it was a white or black outline that followed the ta
 Welcome window shows the icon from a 256-pixel PNG, so it is sharp on 150% and 200% displays too
 (WPF stretched the .ico's 48-pixel image).
 
+Two small things the Mac already did: a shortcut that Windows or another app already uses is orange
+in the list of actions (before, only the action's details said so), and the Settings window opens
+again where, and as large as, it was last closed.
+
 Repeat the steps of section 10 with `HotkeyAI_1.0.6.0.msixbundle` from the Windows run on main, and
 also replace in **Store listings → English (United States)**:
 - **Store logos**: the 9:16 poster art and the 1:1 box art in `windows/store/images/` (section 7);
@@ -290,4 +294,5 @@ also replace in **Store listings → English (United States)**:
   (the new icon in the Welcome window, and the six actions; the listing still shows the first three).
 
 What's new in this version: "HotkeyAI has a new icon: a keycap with a sparkle, in the notification
-area too."
+area too. A shortcut another app already uses is now orange in the list of actions, and Settings
+opens where you left it."
