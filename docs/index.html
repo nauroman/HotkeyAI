@@ -400,7 +400,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2 id="shortcuts-title">Six ready-made actions</h2>
-        <p class="intro">They work in any text field. HotkeyAI takes the text, sends it to the AI you chose, and puts the result back in the same place. Your clipboard is restored afterwards. <b>The actions are only examples:</b> change their prompts and shortcuts, delete them, or <a href="#actions">add your own</a>.</p>
+        <p class="intro">They work in any text field. HotkeyAI takes the text, sends it to the AI you chose, and puts the result back in the same place. Your clipboard is restored afterwards. To stop an action while it works, press its shortcut again. <b>The actions are only examples:</b> change their prompts and shortcuts, delete them, or <a href="#actions">add your own</a>.</p>
       </div>
       <div class="shortcut-row">
         <div class="meta">
@@ -539,7 +539,7 @@
             <a class="store mas-soon" href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg"><small>Free download</small><b>HotkeyAI for Mac</b></a>
           </div>
           <p class="small mas-live">The Mac App Store installs HotkeyAI and keeps it up to date.</p>
-          <p class="small mas-soon">Signed and notarized by Apple. HotkeyAI keeps itself up to date.</p>
+          <p class="small mas-soon">Signed and notarized by Apple. HotkeyAI keeps itself up to date; to check right away, choose <b>Check for Updates…</b> in its menu.</p>
         </div>
         <div data-for="win">
           <h3>Windows</h3>
@@ -547,7 +547,7 @@
           <div class="btns">
             <a class="store" href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX"><small>Get it from</small><b>Microsoft Store</b></a>
           </div>
-          <p class="small">The Microsoft Store installs HotkeyAI and keeps it up to date.</p>
+          <p class="small">The Microsoft Store installs HotkeyAI and keeps it up to date. After an update, HotkeyAI starts again by itself.</p>
         </div>
       </div>
     </div>
@@ -608,7 +608,9 @@
         <div><dt>Where is HotkeyAI after I open it?</dt><dd>It has no window. Look for the keycap icon in the menu bar on a Mac, or in the notification area of the taskbar on Windows. Click it for your actions and Settings.</dd></div>
         <div><dt>Something doesn’t work</dt><dd><a href="https://github.com/nauroman/HotkeyAI/issues/new">Open an issue on GitHub</a>. Say which computer you use and what the banner at the top of the screen (above the taskbar on Windows) said.</dd></div>
         <div><dt>The switch is on, but HotkeyAI still asks for access</dt><dd>In Accessibility settings, select HotkeyAI and remove it with <b>−</b>. Then choose <b>Allow keyboard access…</b> in the HotkeyAI menu and turn it on again.</dd></div>
-        <div><dt>Nothing changes in some Windows apps</dt><dd>Windows doesn’t let other apps type into apps that run as administrator, so HotkeyAI can’t change text there.</dd></div>
+        <div><dt>Nothing changes in some apps</dt><dd>HotkeyAI stays out of terminals, such as Terminal and iTerm on a Mac or Windows Terminal and Command Prompt: there select-all and copy do something else, so it can’t replace what you typed. Windows also doesn’t let other apps type into apps that run as administrator, so HotkeyAI can’t change text there.</dd></div>
+        <div><dt>Can I stop an action while it works?</dt><dd>Yes. Press its shortcut again, or choose <b>Cancel</b> in the HotkeyAI menu. Your text stays as it was, and your clipboard is put back.</dd></div>
+        <div><dt>The banner says the result is on the clipboard</dt><dd>HotkeyAI pastes only where you started. If you moved to another window while it worked (or another tab, on Windows), or the app was slow to copy your text, it leaves the result on the clipboard instead. Paste it with <span class="keys"><kbd>⌘V</kbd></span> on a Mac or <span class="keys"><kbd>Ctrl+V</kbd></span> on Windows.</dd></div>
       </dl>
     </div>
   </section>
