@@ -109,7 +109,6 @@
   .btn { background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); }
   .btn.quiet { background: var(--sheet); color: var(--ink); border-color: var(--rule); }
   a.store:hover, a.btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
-  .store.soon { background: transparent; color: var(--ink-2); border: 1px dashed var(--strike); cursor: default; }
   :root[data-mas="soon"] .mas-live, :root[data-mas="live"] .mas-soon { display: none; }
 
   /* Facts under the install buttons: true statements only. */
@@ -531,7 +530,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2 id="download-title">Install</h2>
-        <p class="intro">HotkeyAI is free and needs no account with us. The store for your computer installs it and keeps it up to date.</p>
+        <p class="intro">HotkeyAI is free and needs no account with us. <span class="mas-live">The store for your computer installs it and keeps it up to date.</span><span class="mas-soon">It keeps itself up to date.</span></p>
       </div>
       <div class="dl" id="install-cols">
         <div data-for="mac">
@@ -539,13 +538,10 @@
           <p class="muted">macOS 14 Sonoma or later, Apple silicon and Intel.</p>
           <div class="btns">
             <a class="store mas-live" href="https://apps.apple.com/app/id6838563027"><small>Download on the</small><b>Mac App Store</b></a>
-            <span class="store soon mas-soon" aria-disabled="true"><small>Coming soon to the</small><b>Mac App Store</b></span>
+            <a class="store mas-soon" href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg"><small>Free download</small><b>HotkeyAI for Mac</b></a>
           </div>
           <p class="small mas-live">The Mac App Store installs HotkeyAI and keeps it up to date.</p>
-          <div class="mas-soon">
-            <p class="small">Apple is reviewing HotkeyAI for the Mac App Store. Until it arrives, download the same app, signed and notarized by Apple. It keeps itself up to date.</p>
-            <div class="btns" style="margin-top:var(--s3)"><a class="btn" href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">Download HotkeyAI (.pkg)</a></div>
-          </div>
+          <p class="small mas-soon">Signed and notarized by Apple. HotkeyAI keeps itself up to date.</p>
         </div>
         <div data-for="win">
           <h3>Windows</h3>
@@ -562,7 +558,7 @@
         <p>Use these when the store isn't available in your country or region, or when a work or school computer blocks it.</p>
         <dl>
           <dt>Mac</dt>
-          <dd><a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">HotkeyAI.pkg</a> (1.9 MB): open it and follow the installer, which puts HotkeyAI in Applications and opens it. It is signed with Developer ID and notarized by Apple, and it keeps itself up to date: once a day it checks for a new version and installs it while you're away from the Mac. It needs macOS 14 or later, the same as the Mac App Store version, so it doesn't help on an older Mac. If you installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't update itself. Every version is on <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
+          <dd><a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">HotkeyAI.pkg</a> (1.9 MB): open it and follow the installer, which puts HotkeyAI in Applications and opens it. It is signed with Developer ID and notarized by Apple, and it keeps itself up to date: once a day it checks for a new version and installs it while you're away from the Mac. It needs macOS 14 or later. If you installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't update itself. Every version is on <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
           <dt>Windows</dt>
           <dd>There is no direct download yet; HotkeyAI for Windows comes from the <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX">Microsoft Store</a>. If your work computer blocks the Store, ask your IT department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).</dd>
         </dl>
