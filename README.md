@@ -13,7 +13,6 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX"><img alt="Get it from Microsoft Store" src="https://img.shields.io/badge/Get_it_from-Microsoft_Store-24232c?style=for-the-badge&labelColor=24232c"></a>
-  <img alt="Mac App Store: coming soon" src="https://img.shields.io/badge/Mac_App_Store-coming_soon-8f8d9e?style=for-the-badge&labelColor=8f8d9e">
   <a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg"><img alt="Download for Mac: signed installer" src="https://img.shields.io/badge/Download_for_Mac-signed_installer-5b3df0?style=for-the-badge&labelColor=24232c"></a>
 </p>
 
@@ -130,23 +129,19 @@ Keychain on a Mac, encrypted for your account on Windows.
 
 <p>
   <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX"><img alt="Get it from Microsoft Store" src="https://img.shields.io/badge/Get_it_from-Microsoft_Store-24232c?style=for-the-badge&labelColor=24232c"></a>
-  <img alt="Mac App Store: coming soon" src="https://img.shields.io/badge/Mac_App_Store-coming_soon-8f8d9e?style=for-the-badge&labelColor=8f8d9e">
   <a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg"><img alt="Download for Mac: signed installer" src="https://img.shields.io/badge/Download_for_Mac-signed_installer-5b3df0?style=for-the-badge&labelColor=24232c"></a>
 </p>
-
-HotkeyAI is installed from the stores.
 
 - **Windows 10 (version 2004 or later) and Windows 11:** the
   [Microsoft Store](https://apps.microsoft.com/detail/9P6DQ3CCTWFX). It installs HotkeyAI and keeps it
   up to date. This is the only Windows download. If your work computer blocks the Store, ask your IT
   department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).
-- **macOS 14 or later:** Apple is reviewing HotkeyAI for the Mac App Store. Until it arrives, download
+- **macOS 14 or later:** download
   [HotkeyAI.pkg](https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg) and open
   it: the installer puts HotkeyAI in Applications and opens it. It is signed with Developer ID and
   notarized by Apple, and it keeps itself up to date (it checks for a new version once a day). If you
   installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't
-  update itself. Once the Mac App Store version is live, it becomes the only way to install HotkeyAI on
-  a Mac.
+  update itself.
 
 ## Set up in a minute
 
