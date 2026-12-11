@@ -1,8 +1,9 @@
 # Microsoft Store submission — HotkeyAI for Windows
 
 First release 1.0.0 (2026-11-24). Update 1.0.1 (section 10) went to certification on 2026-11-25.
-Next update: **1.0.5**, see section 14 (1.0.4 is in the Store since 8 December 2026). Try Windows AI
-on a Copilot+ PC before submitting it.
+1.0.5 (section 14, Windows AI) is in the Store since December 2026. Next update: **1.0.6**, see
+section 15 (the new icon). For the one after it, add a section after 15 and raise `<Version>` first
+(section 2).
 
 Everything to paste into Partner Center. Publisher account: the one that already
 publishes ReasonKey and Arrow Keys. Field lengths are checked by `windows/store/check-listing.py`.
@@ -270,8 +271,8 @@ What's new in this version: "On a Copilot+ PC, HotkeyAI can now use Windows AI, 
 built into Windows: your text stays on your PC, with no account or key. Choose it in Settings →
 AI Providers, for every action or only for some."
 
-Once 1.0.5 is live, add Windows AI to the website: the AI table in `docs/index.html` (and the line
-"Apple Intelligence isn't available on Windows"), next to Apple Intelligence.
+1.0.5 went out without that test, at the publisher's choice. Once it was live, the website got Windows AI
+next to Apple Intelligence: the AI table, the notes under it and under Download, and the Windows setup steps.
 
 ## 15. Update 1.0.6
 
