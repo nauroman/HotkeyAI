@@ -27,7 +27,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-demo-dark.webp">
-    <img src="docs/images/readme-demo-light.webp" width="720" alt="Animation: in an email draft, pressing Option Command E turns “hi team, we has two ideas for the launch and i thinks they is worth discussing tomorow” into “Hi team, we have two ideas for the launch and I think they are worth discussing tomorrow”, and HotkeyAI lists its edits. Then a Russian sentence becomes “I did not promise to finish by Friday.”, and Option Shift Command E fixes a Spanish sentence in Spanish.">
+    <img src="docs/images/readme-demo-light.webp" width="720" alt="Animation: in an email draft, pressing Option Command E turns “hi team, we has two ideas for the launch and i thinks they is worth discussing tomorow” into “Hi team, we have two ideas for the launch and I think they are worth discussing tomorrow”, and HotkeyAI lists its edits. Then a Russian sentence becomes “I did not promise to finish by Friday.”, and Option Shift Command O fixes a Spanish sentence in Spanish.">
   </picture>
 </p>
 
@@ -59,7 +59,8 @@ you don't need, and press **+** to add your own with any prompt you like.
 | Poem on this topic | <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>P</kbd> | <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>P</kbd> | Writes a rhymed poem about what you typed |
 
 Every action answers in the language you wrote in. The result replaces your text; press
-<kbd>⌘</kbd> <kbd>Z</kbd> (<kbd>Ctrl</kbd> <kbd>Z</kbd> on Windows) to get it back.
+<kbd>⌘</kbd> <kbd>Z</kbd> (<kbd>Ctrl</kbd> <kbd>Z</kbd> on Windows) to get it back. To stop an action
+while it works, press its shortcut again.
 
 ### Improve in English: <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>E</kbd> on a Mac, <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>E</kbd> on Windows
 
@@ -89,8 +90,9 @@ of your request. Select the request to replace only it, for example in a reply b
 | tell the team the meeting moves to Friday at 3 pm | Hi everyone, the meeting is moving to Friday at 3 pm. See you then! |
 | command to find files larger than 100 MB | find . -type f -size +100M |
 
-It works best with ChatGPT, OpenAI, Claude or Gemini. Apple Intelligence runs a small model on your
-Mac: it writes short messages well enough, but can get numbers, facts and translations wrong.
+It works best with ChatGPT, OpenAI, Claude or Gemini. Apple Intelligence and Windows AI run a small
+model on your computer: it writes short messages well enough, but can get numbers, facts and
+translations wrong.
 
 ### Fact-check: <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>F</kbd> on a Mac, <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>F</kbd> on Windows
 
@@ -98,8 +100,8 @@ Select a sentence, or leave nothing selected to check the whole field. HotkeyAI 
 short report: a line saying what was checked, the verdict (✅ true, ⚠️ partly true, ❌ false or
 ❓ can't verify), then each claim with the correct fact, and the sources it found.
 
-Fact-check searches the web, so it needs ChatGPT, OpenAI, Claude or Gemini. Apple Intelligence works
-offline and would check facts only from memory, so on a Mac choose another AI for this action.
+Fact-check searches the web, so it needs ChatGPT, OpenAI, Claude or Gemini. Apple Intelligence and
+Windows AI run on your computer and can't search the web.
 
 ### Joke and poem on this topic: <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>J</kbd> and <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>P</kbd> on a Mac, <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>J</kbd> and <kbd>P</kbd> on Windows
 
@@ -119,11 +121,12 @@ Pick one for everything, or a different one for each action. Your text goes only
 | AI | Where your text goes | Cost | You need |
 | --- | --- | --- | --- |
 | **Apple Intelligence** (default on a Mac) | Nowhere: it runs on your Mac and works offline | Free | A Mac with Apple silicon and macOS 26 or later. Best for shorter texts. |
+| **Windows AI** (on Copilot+ PCs) | Nowhere: the language model built into Windows runs on your PC | Free | A Copilot+ PC with Windows 11 25H2 or later. Best for shorter texts. |
 | **Sign in with ChatGPT** (default on Windows) | To OpenAI, under your ChatGPT account | Included in ChatGPT Plus or Pro | A ChatGPT Plus or Pro plan |
 | **Your own API key**: OpenAI, Claude or Gemini | To OpenAI, Anthropic or Google, under your key | Billed by the provider for each request | A key from that provider |
 
-Apple Intelligence isn't available on Windows. Keys and sign-in tokens stay on your computer: in the
-Keychain on a Mac, encrypted for your account on Windows.
+Keys and sign-in tokens stay on your computer: in the Keychain on a Mac, encrypted for your account on
+Windows. Apple Intelligence works only on a Mac, and Windows AI only on a Copilot+ PC.
 
 ## Install
 
@@ -134,12 +137,13 @@ Keychain on a Mac, encrypted for your account on Windows.
 
 - **Windows 10 (version 2004 or later) and Windows 11:** the
   [Microsoft Store](https://apps.microsoft.com/detail/9P6DQ3CCTWFX). It installs HotkeyAI and keeps it
-  up to date. This is the only Windows download. If your work computer blocks the Store, ask your IT
-  department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).
+  up to date, and after an update HotkeyAI starts again by itself. This is the only Windows download.
+  If your work computer blocks the Store, ask your IT department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).
 - **macOS 14 or later:** download
   [HotkeyAI.pkg](https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg) and open
   it: the installer puts HotkeyAI in Applications and opens it. It is signed with Developer ID and
-  notarized by Apple, and it keeps itself up to date (it checks for a new version once a day). If you
+  notarized by Apple, and it keeps itself up to date: it checks for a new version once a day, and
+  **Check for Updates…** in its menu checks right away. If you
   installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't
   update itself.
 
@@ -159,7 +163,8 @@ your screen or record your typing.
 **On Windows**
 
 1. Open HotkeyAI from Start. The keycap icon appears in the notification area of the taskbar (it may be under ^).
-2. Sign in with your ChatGPT Plus or Pro account, or add an OpenAI, Claude or Gemini API key.
+2. Sign in with your ChatGPT Plus or Pro account, or add an OpenAI, Claude or Gemini API key. On a
+   Copilot+ PC you can choose Windows AI instead: no account, no key.
 3. Type in any text field and press <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>E</kbd>.
 
 Windows needs no extra permission.
@@ -187,9 +192,26 @@ in the HotkeyAI menu and turn it on again.
 </details>
 
 <details>
-<summary><b>Nothing changes in some Windows apps</b></summary>
+<summary><b>Nothing changes in some apps</b></summary>
 <br>
-Windows doesn't let other apps type into apps that run as administrator, so HotkeyAI can't change text there.
+HotkeyAI stays out of terminals, such as Terminal and iTerm on a Mac or Windows Terminal and Command
+Prompt: there select-all and copy do something else, so it can't replace what you typed. Windows also
+doesn't let other apps type into apps that run as administrator, so HotkeyAI can't change text there.
+</details>
+
+<details>
+<summary><b>Can I stop an action while it works?</b></summary>
+<br>
+Yes. Press its shortcut again, or choose <b>Cancel</b> in the HotkeyAI menu. Your text stays as it was,
+and your clipboard is put back.
+</details>
+
+<details>
+<summary><b>The banner says the result is on the clipboard</b></summary>
+<br>
+HotkeyAI pastes only where you started. If you moved to another window while it worked (or another tab,
+on Windows), or the app was slow to copy your text, it leaves the result on the clipboard instead. Paste
+it with <kbd>⌘</kbd> <kbd>V</kbd> on a Mac or <kbd>Ctrl</kbd> <kbd>V</kbd> on Windows.
 </details>
 
 <details>
