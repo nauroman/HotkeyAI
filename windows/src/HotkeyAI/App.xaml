@@ -11,6 +11,7 @@
             <v:PresentToVisibility x:Key="Present" />
             <v:EqualsToVisibility x:Key="Is" />
             <v:ShortcutText x:Key="ShortcutText" />
+            <v:ShortcutFailed x:Key="ShortcutFailed" />
             <v:ProviderShortName x:Key="ProviderShortName" />
             <v:EnabledOpacity x:Key="EnabledOpacity" />
 
