@@ -2,8 +2,8 @@
 <!-- HotkeyAI is installed through the stores. Windows: the Microsoft Store, no standalone installer. Mac: until
      the Mac App Store has it, HotkeyAI.pkg from GitHub Releases (always the latest release; it updates itself).
      MAC_APP_STORE: when Apple approves HotkeyAI, change data-mas="soon" to data-mas="live" below, then
-     remove the package (the "mas-soon" download blocks and the Mac entry in "Other ways to install"): the
-     Mac App Store becomes the only Mac install. Its links already point to https://apps.apple.com/app/id6838563027
+     remove the package (the "mas-soon" elements): the Mac App Store becomes the only Mac install. Its links
+     already point to https://apps.apple.com/app/id6838563027
      Then the GitHub downloads go away: DEVELOPMENT.md → Distribution has the full checklist (deleting assets from
      past releases needs the owner's yes). -->
 <html lang="en" data-os="any" data-mas="soon">
@@ -121,8 +121,7 @@
   .hero-text { display: grid; gap: var(--s5); justify-items: start; min-width: 0; }
   .hero h1 { font-size: clamp(2.5rem, 5.2vw, 4.25rem); line-height: 1.02; letter-spacing: -.035em; }
   .hero .lead { font-size: clamp(18px, 1.6vw, 20px); color: var(--ink-2); max-width: 31rem; }
-  .hero .other-link { font-size: 15px; color: var(--ink-2); }
-  .hero .other-link a { white-space: nowrap; }
+  .hero .mac-note { font-size: 15px; color: var(--ink-2); }
   @media (max-width: 960px) { .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--s7); padding-block: var(--s7) var(--s8); } }
 
   /* The live draft */
@@ -238,18 +237,11 @@
   .dl > div + div { border-left: 1px solid var(--rule); }
   .dl h3 { font-size: 24px; }
   .dl .btns { margin-top: var(--s1); }
-  .other { margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--rule); display: grid; gap: var(--s3); max-width: 52rem; color: var(--ink-2); font-size: 16px; }
-  .other h3 { font-size: 17px; color: var(--ink); }
-  .other dl { margin: 0; display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--s3) var(--s5); }
-  .other dt { font-weight: 600; color: var(--ink); }
-  .other dd { margin: 0; }
-  .dl-foot { margin-top: var(--s5); max-width: 46rem; }
   @media (max-width: 680px) {
     .dl { grid-template-columns: minmax(0, 1fr); }
     .dl > div { padding: var(--s5); }
     .dl > div + div { border-left: 0; border-top: 1px solid var(--rule); }
   }
-  @media (max-width: 560px) { .other dl { grid-template-columns: minmax(0, 1fr); gap: var(--s1); } .other dd { margin-bottom: var(--s3); } }
 
   /* Setup: a real sequence, so the steps are numbered. */
   .setup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s8); }
@@ -358,7 +350,7 @@
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Open source</li>
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>No HotkeyAI account</li>
         </ul>
-        <p class="other-link"><span class="mas-soon">The Mac download is signed and notarized by Apple, and it updates itself. </span><a href="#other">Other ways to install</a></p>
+        <p class="mac-note mas-soon">The Mac download is signed and notarized by Apple, and it updates itself.</p>
       </div>
 
       <div class="desk">
@@ -510,7 +502,7 @@
     <div class="wrap actions-grid">
       <div>
         <h2 id="actions-title">Make your own actions</h2>
-        <p class="intro">An action is a name, a shortcut and a prompt. The built-in ones are just examples: rewrite them, delete them, or add one for anything you do to text every day.</p>
+        <p class="intro">An action is a name, a shortcut and a prompt. Add one for anything you do to text every day.</p>
         <ul class="prompts" aria-label="Examples of actions you can add">
           <li>Make it shorter</li>
           <li>Make it polite</li>
@@ -525,9 +517,9 @@
         </ul>
       </div>
       <figure class="shot">
-        <img class="os-mac" src="images/settings-actions.webp" width="684" height="404" loading="lazy" alt="The Actions list in HotkeyAI Settings on a Mac: Improve in English (Option Command E), Fix in original language (Option Shift Command E) and Polish elegantly (original language), each turned on and using Apple Intelligence">
-        <img class="os-win" src="images/settings-actions-windows.png" width="396" height="326" loading="lazy" alt="The Actions list in HotkeyAI Settings on Windows: Improve in English (Windows Alt E), Fix in original language (Windows Alt Shift E) and Polish elegantly (original language), each turned on and using ChatGPT">
-        <figcaption>The Actions list in HotkeyAI Settings <span class="os-mac">on a Mac</span><span class="os-win">on Windows</span>. The third built-in action gets a shortcut when you give it one.</figcaption>
+        <img class="os-mac" src="images/settings-actions-mac.png" width="559" height="443" loading="lazy" alt="The Actions list in HotkeyAI Settings on a Mac: Improve in English (Option Command E), Fix in original language (Option Shift Command O), Do what the text says (Option Shift Command D), Fact-check (Option Shift Command F), Joke on this topic (Option Shift Command J) and Poem on this topic (Option Shift Command P), each turned on and using Apple Intelligence">
+        <img class="os-win" src="images/settings-actions-windows.png" width="398" height="522" loading="lazy" alt="The Actions list in HotkeyAI Settings on Windows: Improve in English (Windows Alt E), Fix in original language (Windows Alt Shift O), Do what the text says (Windows Alt Shift D), Fact-check (Windows Alt Shift F), Joke on this topic (Windows Alt Shift J) and Poem on this topic (Windows Alt Shift P), each turned on and using ChatGPT">
+        <figcaption>The Actions list in HotkeyAI Settings <span class="os-mac">on a Mac</span><span class="os-win">on Windows</span>.</figcaption>
       </figure>
     </div>
   </section>
@@ -536,7 +528,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2 id="download-title">Install</h2>
-        <p class="intro">HotkeyAI is free and needs no account with us. <span class="mas-live">The store for your computer installs it and keeps it up to date.</span><span class="mas-soon">It keeps itself up to date.</span></p>
+        <p class="intro">HotkeyAI is free and needs no account with us.</p>
       </div>
       <div class="dl" id="install-cols">
         <div data-for="mac">
@@ -558,18 +550,6 @@
           <p class="small">The Microsoft Store installs HotkeyAI and keeps it up to date.</p>
         </div>
       </div>
-
-      <div class="other" id="other">
-        <h3>Other ways to install</h3>
-        <p>Use these when the store isn't available in your country or region, or when a work or school computer blocks it.</p>
-        <dl>
-          <dt>Mac</dt>
-          <dd><a href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg">HotkeyAI.pkg</a> (1.9 MB): open it and follow the installer, which puts HotkeyAI in Applications and opens it. It is signed with Developer ID and notarized by Apple, and it keeps itself up to date: once a day it checks for a new version and installs it while you're away from the Mac. It needs macOS 14 or later. If you installed the earlier disk image (HotkeyAI-1.0.dmg), install the package once: that copy doesn't update itself. Every version is on <a href="https://github.com/nauroman/HotkeyAI/releases">GitHub Releases</a>.</dd>
-          <dt>Windows</dt>
-          <dd>There is no direct download yet; HotkeyAI for Windows comes from the <a href="https://apps.microsoft.com/detail/9P6DQ3CCTWFX">Microsoft Store</a>. If your work computer blocks the Store, ask your IT department to allow HotkeyAI (Store ID 9P6DQ3CCTWFX).</dd>
-        </dl>
-      </div>
-      <p class="dl-foot small">Apple Intelligence needs a Mac with Apple silicon and macOS 26 or later. Windows AI needs a Copilot+ PC with Windows 11 25H2 or later. Signing in with ChatGPT needs a ChatGPT Plus or Pro plan. OpenAI, Anthropic and Google bill API keys directly.</p>
     </div>
   </section>
 
@@ -637,7 +617,7 @@
     <div class="wrap">
       <div>
         <h2 id="closing-title">Fix your next draft with one shortcut.</h2>
-        <p class="intro">Free for Mac and Windows. <a href="#other">Other ways to install</a></p>
+        <p class="intro">Free for Mac and Windows.</p>
       </div>
       <div class="btns platforms" id="closing-install">
         <a class="store mas-soon" data-for="mac" href="https://github.com/nauroman/HotkeyAI/releases/latest/download/HotkeyAI.pkg"><small>Free download</small><b>HotkeyAI for Mac</b></a>
