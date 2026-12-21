@@ -103,6 +103,8 @@ public sealed class AppModel : ObservableObject, IValueStore
         {
             if (!Set(ref _defaultProvider, value)) return;
             _data.DefaultProvider = value.Id();
+            // Actions that follow the default have moved to another provider: their models don't exist there.
+            foreach (var action in Actions.Where(a => a.Provider is null)) action.Model = "";
             SaveSoon();
         }
     }
@@ -142,7 +144,12 @@ public sealed class AppModel : ObservableObject, IValueStore
         }
     }
 
-    public bool IsFirstLaunch => !_data.Onboarded;
+    /// Not when the settings couldn't be read: that user has been here before.
+    public bool IsFirstLaunch => !_data.Onboarded && !SettingsUnreadable;
+
+    /// Another program kept the settings file busy, so the app runs with the default settings and
+    /// doesn't save changes until it starts again.
+    public bool SettingsUnreadable => _store.IsUnreadable;
 
     // MARK: Windows AI
 
@@ -271,6 +278,14 @@ public sealed class AppModel : ObservableObject, IValueStore
             ? []
             : Actions.Where(a => a.Id != action.Id && a.Enabled && a.Shortcut == combo);
 
+    /// Changes an action's provider. A model name belongs to one provider, so it is cleared when the
+    /// action really moves to another one. `providerId` null means the default provider.
+    public void SetProvider(HotkeyAction action, string? providerId)
+    {
+        if ((ProviderInfo.FromId(providerId) ?? DefaultProvider) != (action.Provider ?? DefaultProvider)) action.Model = "";
+        action.ProviderId = providerId;
+    }
+
     public HotkeyAction AddAction()
     {
         var action = DefaultPrompts.NewAction();
@@ -311,8 +326,26 @@ public sealed class AppModel : ObservableObject, IValueStore
         Providers[kind].LoadError = null;
     }
 
+    /// ChatGPT's models depend on the account, so its first one is the default. It isn't saved: when
+    /// OpenAI retires it, the next first one takes its place.
     public string DefaultModel(ProviderKind kind) =>
-        Providers[kind].DefaultModel is { Length: > 0 } saved ? saved : kind.BuiltInModel();
+        Providers[kind].DefaultModel is { Length: > 0 } saved ? saved
+        : kind == ProviderKind.ChatGPT ? Providers[kind].Models.FirstOrDefault()?.Id ?? ""
+        : kind.BuiltInModel();
+
+    private const string ChatGPTModelCheckedKey = "chatgpt.defaultModelChecked";
+
+    private bool ChatGPTModelChecked => _data.Values.ContainsKey(ChatGPTModelCheckedKey);
+
+    /// Up to 1.0.6 the first ChatGPT model was saved as if the user had chosen it. Such a choice, and
+    /// one that is no longer offered, becomes "no choice", once; another model the user did choose.
+    internal void CheckSavedChatGPTModel()
+    {
+        var state = Providers[ProviderKind.ChatGPT];
+        if (state.Models.Count == 0 || ChatGPTModelChecked) return;
+        if (state.DefaultModel == state.Models[0].Id || state.Models.All(m => m.Id != state.DefaultModel)) state.DefaultModel = "";
+        ((IValueStore)this).SetValue(ChatGPTModelCheckedKey, "1");
+    }
 
     public IAIProvider ProviderFor(ProviderKind kind)
     {
@@ -338,8 +371,7 @@ public sealed class AppModel : ObservableObject, IValueStore
         try
         {
             state.Models = await ProviderFor(kind).ListModelsAsync();
-            if (kind == ProviderKind.ChatGPT && state.DefaultModel.Length == 0 && state.Models.Count > 0)
-                state.DefaultModel = state.Models[0].Id;
+            if (kind == ProviderKind.ChatGPT) CheckSavedChatGPTModel();
         }
         finally
         {
@@ -362,11 +394,15 @@ public sealed class AppModel : ObservableObject, IValueStore
         var kind = action.Provider ?? DefaultProvider;
         if (kind == ProviderKind.WindowsAI) return await OnDeviceTransformAsync(text, action, ct);
         var model = action.Model.Trim();
-        if (model.Length == 0) model = DefaultModel(kind);
-        if (model.Length == 0 && kind == ProviderKind.ChatGPT)
+        if (model.Length == 0)
         {
-            await LoadModelsAsync(ProviderKind.ChatGPT);
-            model = DefaultModel(ProviderKind.ChatGPT);
+            model = DefaultModel(kind);
+            if (kind == ProviderKind.ChatGPT && (model.Length == 0 || !ChatGPTModelChecked))
+            {
+                try { await LoadModelsAsync(ProviderKind.ChatGPT); }
+                catch (Exception) when (model.Length > 0) { /* the saved model may still work */ }
+                model = DefaultModel(ProviderKind.ChatGPT);
+            }
         }
         if (model.Length == 0)
             throw AIException.NotConfigured($"Choose a {kind.ShortName()} model in Settings → AI Providers.");

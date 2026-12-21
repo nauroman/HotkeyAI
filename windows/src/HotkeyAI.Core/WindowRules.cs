@@ -16,7 +16,15 @@ public static class WindowRules
         "PuTTY",
     };
 
-    public static bool IsTerminal(string windowClass) => TerminalClasses.Contains(windowClass);
+    /// Terminals whose window class doesn't tell: Electron apps share Chrome's, and Alacritty, Rio and
+    /// Warp have a class of their toolkit's. Program names without ".exe".
+    public static readonly IReadOnlySet<string> TerminalPrograms = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "alacritty", "wezterm-gui", "hyper", "tabby", "warp", "rio", "kitty", "contour",
+    };
+
+    public static bool IsTerminal(string windowClass, string? program = null) =>
+        TerminalClasses.Contains(windowClass) || (program is not null && TerminalPrograms.Contains(program));
 
     /// Whether a window title still names the same tab or document. Browsers, chat apps and editors
     /// put the tab, channel or file in the title, so a different title means the user moved on.

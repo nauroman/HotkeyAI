@@ -31,6 +31,20 @@ internal static class WindowInfo
         return name.ToString();
     }
 
+    /// The name of the program the window belongs to, without ".exe"; null when Windows doesn't tell.
+    public static string? ProgramName(IntPtr hwnd)
+    {
+        try
+        {
+            using var process = Process.GetProcessById((int)ProcessId(hwnd));
+            return process.ProcessName;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null; // it has just quit, or is out of reach
+        }
+    }
+
     /// The window's title: browsers, chat apps and editors put the tab, channel or file in it.
     public static string Title(IntPtr hwnd)
     {

@@ -128,6 +128,25 @@ struct HotkeyAction: Codable, Identifiable, Hashable {
         self.enabled = enabled
     }
 
+    /// Changes the provider. A model name belongs to one provider, so it is cleared when the
+    /// action really moves to another one (`defaultProvider` stands for nil).
+    mutating func setProvider(_ new: ProviderKind?, defaultProvider: ProviderKind) {
+        if (new ?? defaultProvider) != (provider ?? defaultProvider) { model = "" }
+        provider = new
+    }
+
+    /// Saved actions, without the ones that can't be read (`damaged` then), so one bad entry doesn't
+    /// cost the others. nil when the data isn't a list of actions at all.
+    static func decodeList(_ data: Data) -> (actions: [HotkeyAction], damaged: Bool)? {
+        struct Entry: Decodable {
+            let action: HotkeyAction?
+            init(from decoder: Decoder) throws { action = try? HotkeyAction(from: decoder) }
+        }
+        guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return nil }
+        let actions = entries.compactMap(\.action)
+        return (actions, actions.count != entries.count)
+    }
+
     // Tolerant decoding so settings survive new fields in later versions.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)

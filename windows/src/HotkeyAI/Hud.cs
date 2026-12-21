@@ -20,7 +20,20 @@ internal sealed class Hud
     private HudWindow? _window;
     private readonly DispatcherTimer _hideTimer = new();
 
-    public bool Enabled { get; set; } = true;
+    private bool _enabled = true;
+
+    /// The "Show a progress banner while working" setting. With it off, only progress and "Done" stay
+    /// away. The rest is something the user has to know or do: an error, no text selected, a result
+    /// left on the clipboard instead of what was there.
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            if (_enabled && !value) Hide();
+            _enabled = value;
+        }
+    }
 
     /// The banner window once it has been shown (for the self-test's pictures).
     internal HudWindow? Window => _window;
@@ -32,9 +45,9 @@ internal sealed class Hud
 
     public void Show(string message, HudStyle style, TimeSpan? autoHide = null)
     {
-        if (!Enabled && style != HudStyle.Error)
+        if (!Enabled && style is HudStyle.Progress or HudStyle.Success)
         {
-            // Banners were turned off while one was showing (a progress banner never hides itself).
+            // The banner on the screen is about something that is over now.
             Hide();
             return;
         }

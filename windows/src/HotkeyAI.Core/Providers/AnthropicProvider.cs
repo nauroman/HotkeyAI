@@ -10,8 +10,11 @@ public sealed class AnthropicProvider(string apiKey) : IAIProvider
     public const string ApiVersion = "2026-10-21";
 
     /// Models that accept server-side refusal fallbacks (`fallbacks: "default"`).
-    private static readonly HashSet<string> FallbackModels =
-        ["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"];
+    internal static readonly IReadOnlySet<string> FallbackModels = new HashSet<string>
+    {
+        "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5",
+        "claude-sonnet-5-6", "claude-sonnet-5-5",
+    };
 
     private Dictionary<string, string> Headers() => new() { ["x-api-key"] = apiKey, ["anthropic-version"] = ApiVersion };
 

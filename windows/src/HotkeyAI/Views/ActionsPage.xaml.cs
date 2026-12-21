@@ -48,6 +48,10 @@ public partial class ActionsPage : UserControl
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } action) return;
+        var answer = MessageBox.Show(Window.GetWindow(this)!,
+            $"Delete “{action.Name}”?\n\nIts prompt and shortcut will be gone. This can't be undone.",
+            "HotkeyAI", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
         var index = _model.Actions.IndexOf(action);
         _model.Actions.Remove(action);
         if (_model.Actions.Count > 0) List.SelectedIndex = Math.Min(index, _model.Actions.Count - 1);

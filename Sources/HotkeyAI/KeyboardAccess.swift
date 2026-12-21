@@ -46,10 +46,18 @@ final class KeyboardAccess {
     @discardableResult
     func refresh() -> Bool {
         let system = CGPreflightPostEventAccess()
+        let test = Self.testResult(testKeystrokeWorked, systemWas: systemReportsGranted, systemIs: system)
+        if test != testKeystrokeWorked { testKeystrokeWorked = test }
         if system != systemReportsGranted { systemReportsGranted = system }
         let granted = system || testKeystrokeWorked == true
         if granted != isGranted { isGranted = granted }
         return granted
+    }
+
+    /// What an earlier test still says. macOS reported access and no longer does: the user took it
+    /// away, so a keystroke that arrived before that proves nothing now.
+    nonisolated static func testResult(_ worked: Bool?, systemWas: Bool, systemIs: Bool) -> Bool? {
+        systemWas && !systemIs ? nil : worked
     }
 
     /// A real ⌘C into another app worked, so events get through.
@@ -136,7 +144,7 @@ final class KeyboardAccess {
                 if self.refresh() {
                     self.isWaiting = false
                     HUD.shared.show("Keyboard access is on. Go back to your text and press the shortcut again.",
-                                    style: .success, autoHide: 4)
+                                    style: .success, autoHide: 4, important: true)
                     return
                 }
             }

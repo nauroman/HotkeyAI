@@ -63,7 +63,8 @@ When the Mac App Store version goes live, both apps are in their stores and the 
 - Press the shortcut in any text field → HotkeyAI copies the text (⌘A ⌘C), sends it to the AI,
   pastes the result (⌘V) and restores your clipboard (all types, not just text).
 - If you switch apps while it is working, nothing is pasted; the result is left on the clipboard.
-- A small non-activating banner shows progress and errors. Errors never replace your text.
+- A small non-activating banner shows progress and errors. Errors never replace your text. Turning
+  the progress banner off hides progress and "Done" only: errors and hints still appear.
 - A **Try it** box in each action runs the prompt without touching other apps.
 
 ## AI providers

@@ -86,9 +86,9 @@ final class ChatGPTAuth {
             // First registration uses a fixed port; later sign-ins may use any free port.
             let server: LoopbackServer
             do {
-                server = try await LoopbackServer.start(port: Self.registrationPort, path: Self.callbackPath)
+                server = try await LoopbackServer.start(port: Self.registrationPort, path: Self.callbackPath, state: state)
             } catch where clientID != nil {
-                server = try await LoopbackServer.start(port: 0, path: Self.callbackPath)
+                server = try await LoopbackServer.start(port: 0, path: Self.callbackPath, state: state)
             }
             pendingServer = server
             let redirectURI = "http://127.0.0.1:\(server.port)\(Self.callbackPath)"
@@ -181,23 +181,42 @@ final class ChatGPTAuth {
             guard let current = self.session, let clientID = self.issuedClientID else {
                 throw AIError.notConfigured("Sign in to ChatGPT again.")
             }
+            let refreshed: Session
             do {
-                return try await self.tokenRequest([
+                refreshed = try await self.tokenRequest([
                     "grant_type": "refresh_token",
                     "client_id": clientID,
                     "refresh_token": current.refreshToken,
                     "resource": Self.resource,
                 ], previous: current)
             } catch AIError.http(_, _, let code, _) where Self.terminalRefreshCodes.contains(code ?? "") {
-                self.clearSession()
+                // Only the session that was refreshed has expired, not one signed in meanwhile.
+                if self.session?.refreshToken == current.refreshToken { self.clearSession() }
                 throw AIError.notConfigured("Your ChatGPT sign-in expired. Sign in again in AI Providers.")
+            }
+            switch Self.afterRefresh(of: current, now: self.session) {
+            case .store:
+                self.store(refreshed)
+                return refreshed
+            case .useNewer(let newer):
+                return newer
+            case .discard:
+                // The user signed out while the request was under way: these tokens must not sign them in again.
+                Task { await self.revoke(refreshed.refreshToken, clientID: clientID) }
+                throw AIError.notConfigured("Sign in to ChatGPT in HotkeyAI → Settings → AI Providers.")
             }
         }
         refreshTask = task
         defer { refreshTask = nil }
-        let refreshed = try await task.value
-        store(refreshed)
-        return refreshed
+        return try await task.value
+    }
+
+    enum RefreshOutcome { case store, useNewer(Session), discard }
+
+    /// What to do with refreshed tokens: the user may have signed out, or in again, meanwhile.
+    nonisolated static func afterRefresh(of old: Session, now current: Session?) -> RefreshOutcome {
+        guard let current else { return .discard }
+        return current.refreshToken == old.refreshToken ? .store : .useNewer(current)
     }
 
     private static let terminalRefreshCodes: Set<String> = [
@@ -261,18 +280,22 @@ final class ChatGPTAuth {
         clearSession()
         lastError = nil
         guard let current, let clientID = issuedClientID else { return }
-        // Best effort: revoke the refresh token so the grant disappears from the account.
+        await revoke(current.refreshToken, clientID: clientID)
+    }
+
+    /// Best effort: revokes a refresh token so the grant disappears from the account.
+    private func revoke(_ refreshToken: String, clientID: String) async {
         do {
             let discovery = try await HTTP.json(URLRequest(url: Self.discoveryURL), provider: "ChatGPT")
             guard let endpoint = (discovery["revocation_endpoint"] as? String).flatMap(URL.init(string:)) else { return }
             var req = URLRequest(url: endpoint)
             req.httpMethod = "POST"
             req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-            let form = ["token": current.refreshToken, "token_type_hint": "refresh_token", "client_id": clientID]
+            let form = ["token": refreshToken, "token_type_hint": "refresh_token", "client_id": clientID]
             req.httpBody = Data(form.map { "\($0.key)=\(Self.formEncode($0.value))" }.joined(separator: "&").utf8)
             _ = try await HTTP.session.data(for: req)
         } catch {
-            // Tokens are already removed locally; nothing else to do.
+            // The tokens aren't kept locally; nothing else to do.
         }
     }
 

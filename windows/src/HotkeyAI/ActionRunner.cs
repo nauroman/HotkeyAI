@@ -85,7 +85,8 @@ internal sealed class ActionRunner(AppModel model, Hud hud, ForegroundTracker tr
             ShowCancelled();
             return;
         }
-        if (WindowRules.IsTerminal(WindowInfo.ClassName(WindowInfo.ForegroundRoot())))
+        var target = WindowInfo.ForegroundRoot();
+        if (WindowRules.IsTerminal(WindowInfo.ClassName(target), WindowInfo.ProgramName(target)))
         {
             hud.Show("HotkeyAI doesn't work in terminals: there Ctrl+C would stop the running program.",
                 HudStyle.Info, TimeSpan.FromSeconds(4));

@@ -109,6 +109,10 @@ public partial class App : Application
             _ = SelfTest.RunAsync(this, e.Args.ElementAtOrDefault(selfTest + 1) ?? "self-test");
             return;
         }
+        if (Model.SettingsUnreadable)
+            Hud.Show("Another app is using HotkeyAI's settings file, so HotkeyAI started with the default settings. "
+                + "Yours are safe: quit HotkeyAI and open it again. Changes made now won't be saved.",
+                HudStyle.Error, TimeSpan.FromSeconds(15));
         if (Model.IsFirstLaunch)
             Dispatcher.BeginInvoke(ShowWelcome, DispatcherPriority.ApplicationIdle);
         else if (!PackageInfo.LaunchedAtStartup(e.Args) && !UpdateRestart.Requested(e.Args))

@@ -10,7 +10,13 @@ namespace HotkeyAI.Core.Providers;
 
 /// WebSearch lets the model search the web, where the provider can; such requests take much longer.
 public sealed record AIRequest(string Instructions, string Input, string Model, string ReasoningEffort,
-    bool WebSearch = false);
+    bool WebSearch = false)
+{
+    /// The answer can take minutes: a web search, deeper reasoning, or a long text to rewrite. Claude
+    /// and Gemini send nothing until the whole answer is ready, so silence doesn't mean it is stuck.
+    public bool IsSlow =>
+        WebSearch || ReasoningEffort is "medium" or "high" or "xhigh" or "max" || Input.Length > 2000;
+}
 
 public sealed record ModelInfo(string Id, string Name)
 {
@@ -72,6 +78,8 @@ public sealed class AIException : Exception
         }
         return status switch
         {
+            // An answer that had started and then failed: the request itself was accepted.
+            >= 200 and <= 299 => $"{provider} couldn't finish the answer" + (message is null ? ". Try again." : $": {message}"),
             401 => $"{provider}: authentication failed. Check the key or sign in again.",
             403 => $"{provider}: access denied" + (message is null ? "." : $" — {message}"),
             404 => $"{provider}: model or endpoint not found. Check the model name.",
@@ -95,7 +103,7 @@ public static class Http
         Timeout = TimeSpan.FromSeconds(120),
     };
 
-    /// Web searches and long reasoning can keep a request silent for minutes.
+    /// For requests that can take minutes (AIRequest.IsSlow).
     public static readonly HttpClient LongClient = new(new SocketsHttpHandler
     {
         ConnectTimeout = TimeSpan.FromSeconds(20),
@@ -106,7 +114,7 @@ public static class Http
         Timeout = TimeSpan.FromSeconds(300),
     };
 
-    public static HttpClient ClientFor(AIRequest request) => request.WebSearch ? LongClient : Client;
+    public static HttpClient ClientFor(AIRequest request) => request.IsSlow ? LongClient : Client;
 
     private static readonly JsonSerializerOptions BodyOptions = new()
     {

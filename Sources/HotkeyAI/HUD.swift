@@ -11,10 +11,26 @@ final class HUD {
 
     private var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
-    var enabled = true
+    /// The "Show a progress banner while working" setting.
+    var enabled = true {
+        didSet { if !enabled && oldValue { hide() } }
+    }
 
-    func show(_ message: String, style: Style, autoHide: TimeInterval? = nil) {
-        guard enabled || style == .error else { return }
+    /// With banners off, only progress and "Done" stay away. The rest is something the user has to know
+    /// or do: an error, no text selected, a result left on the clipboard instead of what was there.
+    nonisolated static func shows(_ style: Style, enabled: Bool, important: Bool = false) -> Bool {
+        switch style {
+        case .error, .info: return true
+        case .progress, .success: return enabled || important
+        }
+    }
+
+    func show(_ message: String, style: Style, autoHide: TimeInterval? = nil, important: Bool = false) {
+        guard Self.shows(style, enabled: enabled, important: important) else {
+            // The banner on the screen is about something that is over now.
+            hide()
+            return
+        }
         hideWork?.cancel()
         let panel = self.panel ?? makePanel()
         self.panel = panel

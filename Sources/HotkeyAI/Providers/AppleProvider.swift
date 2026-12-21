@@ -48,6 +48,16 @@ struct AppleProvider: AIProvider {
         return false
     }
 
+    /// This Mac has Apple Intelligence turned on, but its model is still downloading.
+    static var isGettingReady: Bool {
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *), case .unavailable(.modelNotReady) = SystemLanguageModel.default.availability {
+            return true
+        }
+        #endif
+        return false
+    }
+
     func complete(_ request: AIRequest) async throws -> String {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {

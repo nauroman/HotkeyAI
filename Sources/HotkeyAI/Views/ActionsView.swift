@@ -3,6 +3,8 @@ import SwiftUI
 struct ActionsView: View {
     @Environment(AppState.self) private var state
     @StateObject private var selection = Box<UUID?>(nil)
+    /// The action whose deletion waits for the user's yes.
+    @StateObject private var deleting = Box<HotkeyAction?>(nil)
 
     var body: some View {
         HSplitView {
@@ -25,7 +27,7 @@ struct ActionsView: View {
                 HStack(spacing: 4) {
                     Button(action: addAction) { Image(systemName: "plus") }
                         .help("Add an action")
-                    Button(action: removeSelected) { Image(systemName: "minus") }
+                    Button(action: askToRemoveSelected) { Image(systemName: "minus") }
                         .disabled(selection.value == nil)
                         .help("Delete the selected action")
                     Spacer()
@@ -66,6 +68,14 @@ struct ActionsView: View {
                 selection.value = state.actions.first?.id
             }
         }
+        .alert("Delete “\(deleting.value?.name ?? "")”?",
+               isPresented: Binding(get: { deleting.value != nil }, set: { if !$0 { deleting.value = nil } }),
+               presenting: deleting.value) { action in
+            Button("Delete", role: .destructive) { remove(action.id) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Its prompt and shortcut will be gone. This can't be undone.")
+        }
     }
 
     private func binding(_ id: UUID) -> Binding<HotkeyAction> {
@@ -92,8 +102,12 @@ struct ActionsView: View {
         selection.value = action.id
     }
 
-    private func removeSelected() {
-        guard let id = selection.value, let index = state.actions.firstIndex(where: { $0.id == id }) else { return }
+    private func askToRemoveSelected() {
+        deleting.value = state.actions.first { $0.id == selection.value }
+    }
+
+    private func remove(_ id: UUID) {
+        guard let index = state.actions.firstIndex(where: { $0.id == id }) else { return }
         state.actions.remove(at: index)
         selection.value = state.actions.indices.contains(index) ? state.actions[index].id : state.actions.last?.id
     }
@@ -186,7 +200,10 @@ struct ActionDetailView: View {
             }
 
             Section("AI") {
-                Picker("Provider", selection: $action.provider) {
+                Picker("Provider", selection: Binding(
+                    get: { action.provider },
+                    set: { action.setProvider($0, defaultProvider: state.defaultProvider) }
+                )) {
                     Text("Default (\(state.defaultProvider.shortName))").tag(ProviderKind?.none)
                     Divider()
                     ForEach(ProviderKind.allCases) { Text($0.displayName).tag(Optional($0)) }

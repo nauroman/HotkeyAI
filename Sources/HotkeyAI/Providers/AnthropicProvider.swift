@@ -8,8 +8,9 @@ struct AnthropicProvider: AIProvider {
     static let apiVersion = "2026-10-21"
 
     /// Models that accept server-side refusal fallbacks (`fallbacks: "default"`).
-    private static let fallbackModels: Set<String> = [
-        "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5",
+    static let fallbackModels: Set<String> = [
+        "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5",
+        "claude-sonnet-5-6", "claude-sonnet-5-5",
     ]
 
     private var headers: [String: String] {

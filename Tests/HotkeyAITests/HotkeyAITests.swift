@@ -110,6 +110,32 @@ import AppKit
         #expect(actions.first?.enabled == true)
     }
 
+    @Test func oneUnreadableActionDoesNotCostTheOthers() throws {
+        let good = #"{"id":"6F0B1C52-7B7B-4B0E-8E53-0B8B7E6B1A11","name":"Mine","prompt":"p"}"#
+        let list = try #require(HotkeyAction.decodeList(Data("[\(good),{\"name\":5},\(good)]".utf8)))
+        #expect(list.actions.map(\.name) == ["Mine", "Mine"])
+        #expect(list.damaged)
+        #expect(HotkeyAction.decodeList(Data("[\(good)]".utf8))?.damaged == false)
+        #expect(HotkeyAction.decodeList(Data("not json".utf8)) == nil)
+    }
+
+    @Test func aModelStaysWithItsProvider() {
+        var action = HotkeyAction(name: "x", prompt: "p", shortcut: nil)
+        action.model = "claude-opus-5-5"
+        action.provider = .anthropic
+        action.setProvider(nil, defaultProvider: .anthropic) // still Claude, only named otherwise
+        #expect(action.provider == nil && action.model == "claude-opus-5-5")
+        action.setProvider(.gemini, defaultProvider: .anthropic)
+        #expect(action.provider == .gemini && action.model.isEmpty)
+    }
+
+    @Test func sampleTextsAreInEnglish() {
+        for action in DefaultPrompts.defaultActions + [HotkeyAction(name: "x", prompt: "p", shortcut: nil)] {
+            let sample = DefaultPrompts.sampleText(for: action)
+            #expect(!sample.isEmpty && sample.allSatisfy(\.isASCII), "\(sample)")
+        }
+    }
+
     @Test func actionRoundTrips() throws {
         let action = HotkeyAction(name: "A", prompt: "B",
                                   shortcut: KeyCombo(keyCode: 17, modifiers: UInt32(controlKey)),
@@ -204,6 +230,46 @@ import AppKit
         #expect(throws: AIError.self) { try GeminiProvider.parse(["promptFeedback": ["blockReason": "SAFETY"]]) }
     }
 
+    @Test func geminiAnswerFromTheWebNamesItsSources() throws {
+        func answer(_ text: String) throws -> String {
+            let chunks = ["nasa.gov", "nasa.gov", "esa.int", "space.com", "wikipedia.org"].map {
+                ["web": ["uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/x", "title": $0]]
+            }
+            return try GeminiProvider.parse(["candidates": [[
+                "finishReason": "STOP", "content": ["parts": [["text": text]]],
+                "groundingMetadata": ["groundingChunks": chunks],
+            ]]])
+        }
+        #expect(try answer("True.") == "True.\n\nSources: nasa.gov, esa.int, space.com")
+        #expect(try answer("True, says nasa.gov.") == "True, says nasa.gov.")
+        #expect(try answer("True.\nhttps://example.com/moon") == "True.\nhttps://example.com/moon")
+    }
+
+    @Test func slowRequestsGetTheLongTimeout() {
+        func request(effort: String = "", web: Bool = false, length: Int = 100) -> AIRequest {
+            AIRequest(instructions: "", input: String(repeating: "a", count: length), model: "m", reasoningEffort: effort, webSearch: web)
+        }
+        for quick in [request(), request(effort: "low"), request(effort: "minimal")] {
+            #expect(HTTP.session(for: quick) === HTTP.session)
+        }
+        for slow in [request(web: true), request(effort: "high"), request(effort: "medium"), request(length: 5000)] {
+            #expect(HTTP.session(for: slow) === HTTP.longSession)
+        }
+        // An answer that isn't streamed is silent until it is ready: silence alone must not end it early.
+        let quick = HTTP.session.configuration
+        #expect(quick.timeoutIntervalForRequest >= quick.timeoutIntervalForResource)
+    }
+
+    @Test func anAnswerThatFailsHalfwayIsNotCalledHTTP200() {
+        let error = AIError.http(provider: "OpenAI", status: 200, code: "server_error", message: "The model stopped")
+        #expect(error.errorDescription == "OpenAI couldn't finish the answer: The model stopped")
+    }
+
+    @Test func currentClaudeModelsHaveAFallback() {
+        #expect(AnthropicProvider.fallbackModels.isSuperset(of: ["claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5"]))
+        #expect(!AnthropicProvider.fallbackModels.contains("claude-haiku-5-5"))
+    }
+
     @Test func errorBodiesFromAllProviders() {
         let openai = HTTP.errorInfo(Data(#"{"error":{"message":"bad key","code":"invalid_api_key"}}"#.utf8))
         #expect(openai.code == "invalid_api_key")
@@ -239,12 +305,40 @@ import AppKit
         let url = URL(string: "http://127.0.0.1:\(server.port)/auth/callback?code=abc&state=xyz&client_id=oaiapp_123&scope=openid+email")!
         let (body, response) = try await URLSession.shared.data(from: url)
         #expect((response as? HTTPURLResponse)?.statusCode == 200)
-        #expect(String(decoding: body, as: UTF8.self).contains("signed in"))
+        // The code is not exchanged yet, so the page can't say the user is signed in.
+        #expect(String(decoding: body, as: UTF8.self).contains("Return to HotkeyAI"))
+        #expect(!String(decoding: body, as: UTF8.self).contains("signed in"))
 
         let result = try await params
         #expect(result["code"] == "abc")
         #expect(result["state"] == "xyz")
         #expect(result["client_id"] == "oaiapp_123")
+    }
+
+    @Test func aRedirectWithAnotherStateDoesNotEndTheSignIn() async throws {
+        let server = try await LoopbackServer.start(port: 0, path: "/auth/callback", state: "expected")
+        defer { server.stop() }
+        async let params = server.waitForCallback(timeout: 10)
+        for query in ["code=evil&state=other", "code=evil", "error=access_denied&state=old"] {
+            let url = URL(string: "http://127.0.0.1:\(server.port)/auth/callback?\(query)")!
+            let (_, response) = try await URLSession.shared.data(from: url)
+            #expect((response as? HTTPURLResponse)?.statusCode == 400)
+        }
+        let url = URL(string: "http://127.0.0.1:\(server.port)/auth/callback?code=good&state=expected")!
+        let (_, response) = try await URLSession.shared.data(from: url)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200)
+        #expect(try await params["code"] == "good")
+    }
+
+    @Test func aRefreshDoesNotUndoASignOut() {
+        func session(_ refreshToken: String) -> ChatGPTAuth.Session {
+            .init(accessToken: "a", refreshToken: refreshToken, idToken: nil, expiresAt: .distantPast, scope: "", email: nil)
+        }
+        if case .store = ChatGPTAuth.afterRefresh(of: session("old"), now: session("old")) {} else { Issue.record("not stored") }
+        if case .discard = ChatGPTAuth.afterRefresh(of: session("old"), now: nil) {} else { Issue.record("signed in again") }
+        if case .useNewer(let newer) = ChatGPTAuth.afterRefresh(of: session("old"), now: session("new")) {
+            #expect(newer.refreshToken == "new")
+        } else { Issue.record("the newer sign-in was replaced") }
     }
 }
 
@@ -416,5 +510,47 @@ import AppKit
         #expect(AppState.initialProvider(saved: "anthropic", appleAvailable: true) == .anthropic)
         #expect(AppState.initialProvider(saved: "apple", appleAvailable: false) == .apple)
         #expect(AppState.initialProvider(saved: "unknown", appleAvailable: false) == .chatGPT)
+    }
+
+    @Test func appleStaysTheDefaultWhileItCannotRun() {
+        #expect(AppState.initialProvider(saved: nil, appleAvailable: false, appleWasDefault: true) == .apple)
+        #expect(AppState.initialProvider(saved: "gemini", appleAvailable: false, appleWasDefault: true) == .gemini)
+    }
+
+    @Test func onlyAModelTheUserChoseIsKept() {
+        let offered = ["first", "second"].map { ModelInfo(id: $0, name: $0) }
+        #expect(AppState.modelToKeep("first", offered: offered) == "")
+        #expect(AppState.modelToKeep("second", offered: offered) == "second")
+        #expect(AppState.modelToKeep("retired", offered: offered) == "")
+    }
+}
+
+@MainActor @Suite struct FeedbackTests {
+    @Test func theBannerSettingHidesOnlyProgressAndDone() {
+        for style in [HUD.Style.progress, .success, .info, .error] { #expect(HUD.shows(style, enabled: true)) }
+        #expect(!HUD.shows(.progress, enabled: false))
+        #expect(!HUD.shows(.success, enabled: false))
+        #expect(HUD.shows(.success, enabled: false, important: true))
+        #expect(HUD.shows(.info, enabled: false))
+        #expect(HUD.shows(.error, enabled: false))
+    }
+
+    @Test func revokedAccessForgetsTheOldTest() {
+        #expect(KeyboardAccess.testResult(true, systemWas: true, systemIs: false) == nil)
+        #expect(KeyboardAccess.testResult(true, systemWas: false, systemIs: false) == true)
+        #expect(KeyboardAccess.testResult(false, systemWas: false, systemIs: true) == false)
+    }
+
+    @Test(arguments: [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification])
+    func leavingTheWindowEndsRecording(_ name: Notification.Name) {
+        let recorder = RecorderModel()
+        var changes: [Bool] = []
+        recorder.start(onChange: { changes.append($0) }, onRecord: { _ in Issue.record("nothing was pressed") })
+        #expect(recorder.recording)
+        NotificationCenter.default.post(name: name, object: nil)
+        #expect(!recorder.recording)
+        #expect(changes == [true, false])
+        NotificationCenter.default.post(name: name, object: nil)
+        #expect(changes == [true, false])
     }
 }

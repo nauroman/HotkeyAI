@@ -12,7 +12,7 @@ public static class OpenAIResponses
     public const string DefaultBaseUrl = "https://api.openai.com/v1";
 
     /// `timeout` limits the whole request, the streamed answer included; by default it is the
-    /// HttpClient's timeout (2 minutes, 5 with web search), the same limits as on the Mac.
+    /// HttpClient's timeout (2 minutes, 5 for slow requests), the same limits as on the Mac.
     public static async Task<string> RunAsync(string bearer, AIRequest request, string? effort, string providerName,
         string baseUrl = DefaultBaseUrl, CancellationToken ct = default, TimeSpan? timeout = null)
     {
