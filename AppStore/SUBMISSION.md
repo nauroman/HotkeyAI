@@ -62,8 +62,8 @@ HotkeyAI asks for permission to press ⌘A, ⌘C and ⌘V for you (System Settin
 
 Apple Intelligence requires a compatible Mac with macOS 26 or later and does not support every language yet; it works offline, so Fact-check and web search need ChatGPT, OpenAI, Claude or Gemini. ChatGPT sign-in requires a ChatGPT Plus or Pro plan. HotkeyAI is open source: github.com/nauroman/HotkeyAI
 
-**What's New** — 1.0: first release, leave empty. Next version:
-New built-in actions: Do what the text says (⌥⇧⌘D), Fact-check (⌥⇧⌘F), Joke on this topic (⌥⇧⌘J) and Poem on this topic (⌥⇧⌘P). Fix in your language moves to ⌥⇧⌘O for new users. Any action can now search the web and think longer. The built-in actions are only examples: change them or add your own in Settings → Actions. Already using HotkeyAI? The new actions are added at the end of your list, and your own actions and shortcuts stay as they are.
+**What's New** — 1.0: first release, leave empty. 1.0.1:
+The banner that shows progress and messages now stays right under the menu bar, however long its text is. Web searches and long texts get more time to finish. Errors and hints appear even when the progress banner is off. Deleting an action asks first, and switching an action to another AI no longer keeps the old model. The HotkeyAI menu has Settings… while the Settings window is open.
 
 ## Russian (add localization → Russian)
 
