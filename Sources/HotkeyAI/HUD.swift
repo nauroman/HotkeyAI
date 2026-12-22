@@ -32,12 +32,9 @@ final class HUD {
             return
         }
         hideWork?.cancel()
-        let panel = self.panel ?? makePanel()
+        let panel = self.panel ?? Self.makePanel()
         self.panel = panel
-        let host = NSHostingView(rootView: HUDView(message: message, style: style))
-        host.frame.size = host.fittingSize
-        panel.contentView = host
-        panel.setContentSize(host.fittingSize)
+        Self.fill(panel, message: message, style: style)
         position(panel)
         panel.orderFrontRegardless()
 
@@ -54,7 +51,22 @@ final class HUD {
         panel?.orderOut(nil)
     }
 
-    private func makePanel() -> NSPanel {
+    /// Puts the message in the panel and gives the panel exactly the size the banner needs.
+    static func fill(_ panel: NSPanel, message: String, style: Style) {
+        let view = HUDView(message: message, style: style)
+        let host = NSHostingView(rootView: view)
+        let width = host.fittingSize.width
+        let size = NSHostingController(rootView: view)
+            .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+        // Otherwise SwiftUI gives the window the smallest size of the view: as tall as the text is with a
+        // letter or two in a line, which put the banner far below the top of the screen.
+        host.sizingOptions = []
+        host.frame.size = size
+        panel.contentView = host
+        panel.setContentSize(size)
+    }
+
+    static func makePanel() -> NSPanel {
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 44),
                             styleMask: [.nonactivatingPanel, .borderless],
                             backing: .buffered, defer: true)

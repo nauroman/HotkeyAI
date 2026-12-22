@@ -535,6 +535,24 @@ import AppKit
         #expect(HUD.shows(.error, enabled: false))
     }
 
+    /// SwiftUI made the panel as tall as the text is with a letter or two in a line, so the banner hung far below
+    /// the top of the screen, a long one near its bottom.
+    @Test func theBannerPanelIsAsTallAsItsText() {
+        let panel = HUD.makePanel()
+        var heights: [CGFloat] = []
+        for message in ["Done", "Improve in English…",
+                        "The window changed while HotkeyAI was working. The result is on the clipboard: press ⌘V to paste it."] {
+            HUD.fill(panel, message: message, style: .info)
+            let size = panel.frame.size
+            panel.contentView?.layoutSubtreeIfNeeded()
+            panel.layoutIfNeeded()
+            #expect(panel.frame.size == size)
+            #expect(size.height < 90 && size.width < 500)
+            heights.append(size.height)
+        }
+        #expect(heights[0] == heights[1] && heights[2] > heights[1])
+    }
+
     @Test func revokedAccessForgetsTheOldTest() {
         #expect(KeyboardAccess.testResult(true, systemWas: true, systemIs: false) == nil)
         #expect(KeyboardAccess.testResult(true, systemWas: false, systemIs: false) == true)

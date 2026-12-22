@@ -2,7 +2,8 @@
 
 First release 1.0.0 (2026-11-24). Update 1.0.1 (section 10) went to certification on 2026-11-25.
 1.0.5 (section 14, Windows AI) and 1.0.6 (section 15, the new icon) are in the Store since
-December 2026. For the next update, add a section after 15 and raise `<Version>` first (section 2).
+December 2026. Next update: 1.0.7 (section 16). For the one after it, add a section and raise
+`<Version>` first (section 2).
 
 Everything to paste into Partner Center. Publisher account: the one that already
 publishes ReasonKey and Arrow Keys. Field lengths are checked by `windows/store/check-listing.py`.
@@ -295,3 +296,34 @@ also replace in **Store listings → English (United States)**:
 What's new in this version: "HotkeyAI has a new icon: a keycap with a sparkle, in the notification
 area too. A shortcut another app already uses is now orange in the list of actions, and Settings
 opens where you left it."
+
+## 16. Update 1.0.7
+
+What changed (from the review of December 2026, pull request #36):
+- Deeper reasoning and long texts (over 2,000 characters) get up to 5 minutes, as web searches
+  already did; an OpenAI answer that fails halfway says why instead of "HTTP 200".
+- With the progress banner turned off, errors, hints and "The result is on the clipboard" still
+  appear; turning it off while an action runs hides the one on the screen.
+- Deleting an action asks first.
+- Choosing another AI for an action, or another default one, clears the model that belonged to the
+  old one. The first ChatGPT model is the default without being saved as the user's choice.
+- Alacritty, WezTerm, Hyper, Tabby, Warp and other terminals are recognized too: HotkeyAI doesn't
+  press Ctrl+C there.
+- A settings file that another program holds is waited for (2 seconds); after that HotkeyAI starts
+  with the default settings, says so, and saves nothing over the user's file. In a damaged file one
+  bad value costs only itself.
+- Signing out of ChatGPT while its sign-in is being renewed no longer signs the user in again.
+- Claude Opus 5.6 and Sonnet 5.6 hand a refused request to another Claude model; Gemini's sources
+  are listed by name; the "Try it" samples are in English.
+
+Try it on a Windows PC before submitting: delete an action (Cancel, then Delete), turn the progress
+banner off and press a shortcut in an empty field (the hint must appear), change an action's AI and
+look at its model, and press a shortcut in Alacritty or WezTerm.
+
+Repeat the steps of section 10 with `HotkeyAI_1.0.7.0.msixbundle` from the Windows run on main.
+The listing, the screenshots and the certification notes stay the same.
+
+What's new in this version: "Long texts and deeper reasoning get more time to finish. Errors and hints
+appear even when the progress banner is off, deleting an action asks first, and switching an action
+to another AI no longer keeps the old model. HotkeyAI also stays out of more terminals, such as
+Alacritty and WezTerm, and takes better care of your settings file."
