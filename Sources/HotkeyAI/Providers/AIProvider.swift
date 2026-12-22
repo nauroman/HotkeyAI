@@ -8,6 +8,12 @@ struct AIRequest {
     let reasoningEffort: String
     /// Let the model search the web, where the provider can. Such requests take much longer.
     var webSearch: Bool = false
+
+    /// The answer can take minutes: a web search, deeper reasoning, or a long text to rewrite. Claude
+    /// and Gemini send nothing until the whole answer is ready, so silence doesn't mean it is stuck.
+    var isSlow: Bool {
+        webSearch || ["medium", "high", "xhigh", "max"].contains(reasoningEffort) || input.count > 2000
+    }
 }
 
 struct ModelInfo: Identifiable, Hashable {
@@ -52,6 +58,10 @@ enum AIError: LocalizedError {
             return "\(provider): the selected model is not available to this account."
         default: break
         }
+        // An answer that had started and then failed: the request itself was accepted (HTTP 200).
+        if (200..<300).contains(status) {
+            return "\(provider) couldn't finish the answer" + (message.map { ": \($0)" } ?? ". Try again.")
+        }
         switch status {
         case 401: return "\(provider): authentication failed. Check the key or sign in again."
         case 403: return "\(provider): access denied" + (message.map { " — \($0)" } ?? ".")
@@ -72,13 +82,15 @@ protocol AIProvider {
 enum HTTP {
     static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 60
+        // How long it may stay silent. Not less than the whole request: a short answer that
+        // isn't streamed is silent until it is ready.
+        config.timeoutIntervalForRequest = 120
         config.timeoutIntervalForResource = 120
         config.waitsForConnectivity = false
         return URLSession(configuration: config)
     }()
 
-    /// Web searches and long reasoning can keep a request silent for minutes.
+    /// For requests that can stay silent for minutes (AIRequest.isSlow).
     static let longSession: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 240
@@ -88,7 +100,7 @@ enum HTTP {
     }()
 
     static func session(for request: AIRequest) -> URLSession {
-        request.webSearch ? longSession : session
+        request.isSlow ? longSession : session
     }
 
     static func jsonRequest(_ url: URL, method: String = "POST", headers: [String: String] = [:],

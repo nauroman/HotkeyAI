@@ -61,6 +61,10 @@ public sealed class ChatGPTAuth : ObservableObject
     private bool _planUsageGranted;
     private string? _lastError;
 
+    /// The endpoints, replaced by a local stand-in in the unit tests.
+    internal string TokenEndpoint { get; init; } = TokenUrl;
+    internal string DiscoveryEndpoint { get; init; } = DiscoveryUrl;
+
     /// Opens a URL in the user's browser; returns false if it couldn't.
     public Func<string, bool> OpenBrowser { get; set; } = _ => false;
     /// Brings HotkeyAI's window back after the browser step.
@@ -123,11 +127,11 @@ public sealed class ChatGPTAuth : ObservableObject
             // First registration uses a fixed port; later sign-ins may use any free port.
             try
             {
-                server = LoopbackServer.Start(RegistrationPort, CallbackPath);
+                server = LoopbackServer.Start(RegistrationPort, CallbackPath, state);
             }
             catch (LoopbackException) when (clientId is not null)
             {
-                server = LoopbackServer.Start(0, CallbackPath);
+                server = LoopbackServer.Start(0, CallbackPath, state);
             }
             _pendingServer = server;
             var redirectUri = $"http://127.0.0.1:{server.Port}{CallbackPath}";
@@ -237,16 +241,25 @@ public sealed class ChatGPTAuth : ObservableObject
         }
         catch (AIException e) when (e.Kind == AIErrorKind.Http && TerminalRefreshCodes.Contains(e.Code ?? ""))
         {
-            ClearSession();
+            // Only the session that was refreshed has expired, not one signed in meanwhile.
+            if (_session?.RefreshToken == current.RefreshToken) ClearSession();
             throw AIException.NotConfigured("Your ChatGPT sign-in expired. Sign in again in AI Providers.");
         }
+        if (_session is not { } now)
+        {
+            // The user signed out while the request was under way: these tokens must not sign them in again.
+            _ = RevokeAsync(refreshed.RefreshToken, clientId);
+            throw AIException.NotConfigured("Sign in to ChatGPT in HotkeyAI → Settings → AI Providers.");
+        }
+        // Signed out and in again meanwhile: the newer session is the one to use.
+        if (now.RefreshToken != current.RefreshToken) return now;
         Store(refreshed);
         return refreshed;
     }
 
-    private static async Task<ChatGPTSession> TokenRequestAsync(Dictionary<string, string> form, ChatGPTSession? previous = null)
+    private async Task<ChatGPTSession> TokenRequestAsync(Dictionary<string, string> form, ChatGPTSession? previous = null)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Post, TokenUrl) { Content = new FormUrlEncodedContent(form) };
+        using var req = new HttpRequestMessage(HttpMethod.Post, TokenEndpoint) { Content = new FormUrlEncodedContent(form) };
         req.Headers.Accept.ParseAdd("application/json");
         using var response = await Http.Client.SendAsync(req);
         var text = await response.Content.ReadAsStringAsync();
@@ -302,24 +315,29 @@ public sealed class ChatGPTAuth : ObservableObject
         ClearSession();
         LastError = null;
         if (current is null || IssuedClientId is not { } clientId) return;
-        // Best effort: revoke the refresh token so the grant disappears from the account.
+        await RevokeAsync(current.RefreshToken, clientId);
+    }
+
+    /// Best effort: revokes a refresh token so the grant disappears from the account.
+    private async Task RevokeAsync(string refreshToken, string clientId)
+    {
         try
         {
-            using var discoveryRequest = Http.JsonRequest(HttpMethod.Get, DiscoveryUrl);
+            using var discoveryRequest = Http.JsonRequest(HttpMethod.Get, DiscoveryEndpoint);
             var discovery = await Http.JsonAsync(discoveryRequest, "ChatGPT");
             if (Http.Str(discovery["revocation_endpoint"]) is not { } endpoint) return;
             using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
             {
                 Content = new FormUrlEncodedContent(new Dictionary<string, string>
                 {
-                    ["token"] = current.RefreshToken, ["token_type_hint"] = "refresh_token", ["client_id"] = clientId,
+                    ["token"] = refreshToken, ["token_type_hint"] = "refresh_token", ["client_id"] = clientId,
                 }),
             };
             using var _ = await Http.Client.SendAsync(req);
         }
         catch (Exception)
         {
-            // Tokens are already removed locally; nothing else to do.
+            // The tokens aren't kept locally; nothing else to do.
         }
     }
 

@@ -46,6 +46,16 @@ public sealed class GeminiProvider(string apiKey) : IAIProvider
                 .Select(p => Http.Str(p?["text"])))
             .Trim();
         if (text.Length == 0) throw AIException.Empty();
+        // Answers built on Google Search must show their sources; add them if the text has none. By
+        // name: Gemini's links are long temporary redirects through Google, not the pages' addresses.
+        var sources = (candidate["groundingMetadata"]?["groundingChunks"] as JsonArray ?? [])
+            .Select(c => Http.Str(c?["web"]?["title"]))
+            .OfType<string>()
+            .Where(title => title.Length > 0)
+            .Distinct()
+            .ToList();
+        if (sources.Count > 0 && !text.Contains("http") && !sources.Any(text.Contains))
+            return text + "\n\nSources: " + string.Join(", ", sources.Take(3));
         return text;
     }
 

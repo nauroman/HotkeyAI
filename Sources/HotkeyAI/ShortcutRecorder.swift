@@ -35,10 +35,11 @@ struct ShortcutRecorder: View {
     }
 }
 
-private final class RecorderModel: ObservableObject {
+final class RecorderModel: ObservableObject {
     @Published var recording = false
     @Published var hint: String?
     private var monitor: Any?
+    private var focusObservers: [NSObjectProtocol] = []
     private var onChange: (Bool) -> Void = { _ in }
     private var onRecord: (KeyCombo?) -> Void = { _ in }
 
@@ -52,11 +53,19 @@ private final class RecorderModel: ObservableObject {
             self?.handle(event)
             return nil // swallow keys while recording
         }
+        // Shortcuts are off while recording, so don't keep recording for a user who went elsewhere.
+        for name in [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification] {
+            focusObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.stop()
+            })
+        }
     }
 
     func stop() {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        focusObservers.forEach(NotificationCenter.default.removeObserver)
+        focusObservers = []
         if recording { onChange(false) }
         recording = false
         hint = nil

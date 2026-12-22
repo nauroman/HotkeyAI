@@ -108,6 +108,18 @@ public class PromptTests
     }
 
     [Fact]
+    public void SampleTextsMatchTheMacAppAndAreInEnglish()
+    {
+        var swift = File.ReadAllText(Path.Combine(RepoRoot(), "Sources", "HotkeyAI", "DefaultPrompts.swift"));
+        foreach (var action in DefaultPrompts.DefaultActions().Append(new HotkeyAction { Name = "x", Prompt = "p" }))
+        {
+            var sample = DefaultPrompts.SampleText(action);
+            Assert.True(sample.Length > 0 && sample.All(char.IsAscii), sample);
+            Assert.Contains($"return \"{sample}\"", swift);
+        }
+    }
+
+    [Fact]
     public void CompactPromptsMatchTheMacApp()
     {
         var swift = File.ReadAllText(Path.Combine(RepoRoot(), "Sources", "HotkeyAI", "DefaultPrompts.swift")).Replace("\r\n", "\n");
@@ -330,6 +342,11 @@ public class WindowRulesTests
         Assert.False(WindowRules.IsTerminal("Chrome_WidgetWin_1"));
         Assert.False(WindowRules.IsTerminal("OpusApp")); // Word
         Assert.False(WindowRules.IsTerminal("Notepad"));
+        // Hyper and Tabby are Electron apps, with the window class of Chrome.
+        Assert.True(WindowRules.IsTerminal("Chrome_WidgetWin_1", "Hyper"));
+        Assert.True(WindowRules.IsTerminal("Window Class", "alacritty"));
+        Assert.False(WindowRules.IsTerminal("Chrome_WidgetWin_1", "chrome"));
+        Assert.False(WindowRules.IsTerminal("Notepad", null));
     }
 
     [Fact]
@@ -418,6 +435,106 @@ public class AppModelTests : IDisposable
         var model = new AppModel(new SettingsStore(_dir), new MemorySecretStore());
         Assert.Equal(6, model.Actions.Count);
         Assert.True(File.Exists(Path.Combine(_dir, "settings.json.bad")));
+    }
+
+    [Fact]
+    public void LockedSettingsFileIsNotReplacedByTheDefaults()
+    {
+        SavedModel();
+        var path = Path.Combine(_dir, "settings.json");
+        AppModel second;
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            second = new AppModel(new SettingsStore(_dir) { ReadPatience = TimeSpan.Zero }, new MemorySecretStore());
+        Assert.True(second.SettingsUnreadable);
+        Assert.False(second.IsFirstLaunch);
+        second.Actions[0].Name = "Changed";
+        second.SaveNow();
+        Assert.Contains("My own action", File.ReadAllText(path));
+
+        var third = new AppModel(new SettingsStore(_dir), new MemorySecretStore());
+        Assert.False(third.SettingsUnreadable);
+        Assert.Equal("My own action", third.Actions[0].Name);
+    }
+
+    [Fact]
+    public async Task SettingsFileLockedForAMomentIsReadAfterwards()
+    {
+        SavedModel();
+        var held = new FileStream(Path.Combine(_dir, "settings.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var release = Task.Run(async () => { await Task.Delay(300); held.Dispose(); });
+        var second = new AppModel(new SettingsStore(_dir) { ReadPatience = TimeSpan.FromSeconds(20) }, new MemorySecretStore());
+        await release;
+        Assert.False(second.SettingsUnreadable);
+        Assert.Equal("My own action", second.Actions[0].Name);
+    }
+
+    [Fact]
+    public void AValueFromANewerVersionCostsOnlyItself()
+    {
+        SavedModel();
+        var path = Path.Combine(_dir, "settings.json");
+        var root = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        root["actions"]![0]!["captureMode"] = "fromAFutureVersion";
+        root["actions"]![1]!["name"] = 5;
+        root["showHUD"] = "sometimes";
+        File.WriteAllText(path, root.ToJsonString());
+
+        var model = new AppModel(new SettingsStore(_dir), new MemorySecretStore());
+        Assert.Equal("My own action", model.Actions[0].Name);
+        Assert.Equal(DefaultPrompts.BuiltInKeys.Count(), model.Actions.Count);
+        Assert.Equal(ProviderKind.Gemini, model.DefaultProvider);
+        Assert.True(model.ShowHud);
+        Assert.False(model.IsFirstLaunch);
+        Assert.True(File.Exists(path + ".bad"));
+    }
+
+    private void SavedModel()
+    {
+        var model = new AppModel(new SettingsStore(_dir), new MemorySecretStore());
+        model.Actions[0].Name = "My own action";
+        model.DefaultProvider = ProviderKind.Gemini;
+        model.MarkOnboarded();
+        model.SaveNow();
+    }
+
+    [Fact]
+    public void AModelStaysWithItsProvider()
+    {
+        var model = new AppModel(new SettingsStore(_dir), new MemorySecretStore()) { DefaultProvider = ProviderKind.Anthropic };
+        var (named, follows) = (model.Actions[0], model.Actions[1]);
+        model.SetProvider(named, ProviderKind.Anthropic.Id());
+        named.Model = follows.Model = "claude-opus-5-5";
+        model.SetProvider(named, null); // still Claude, only named otherwise
+        Assert.Equal("claude-opus-5-5", named.Model);
+        model.SetProvider(named, ProviderKind.Anthropic.Id());
+
+        model.DefaultProvider = ProviderKind.OpenAI;
+        Assert.Equal("", follows.Model);
+        Assert.Equal("claude-opus-5-5", named.Model);
+        model.SetProvider(named, ProviderKind.Gemini.Id());
+        Assert.Equal("", named.Model);
+    }
+
+    [Fact]
+    public void TheFirstChatGPTModelIsTheDefaultButNotAChoice()
+    {
+        var model = new AppModel(new SettingsStore(_dir), new MemorySecretStore());
+        var state = model.Providers[ProviderKind.ChatGPT];
+        Assert.Equal("", model.DefaultModel(ProviderKind.ChatGPT));
+
+        // 1.0.6 and earlier saved the first model by themselves.
+        state.DefaultModel = "first";
+        state.Models = [new("first", "First"), new("second", "Second")];
+        model.CheckSavedChatGPTModel();
+        Assert.Equal("", state.DefaultModel);
+        Assert.Equal("first", model.DefaultModel(ProviderKind.ChatGPT));
+        state.Models = [new("newer", "Newer")];
+        Assert.Equal("newer", model.DefaultModel(ProviderKind.ChatGPT));
+
+        // From then on it is the user's own choice, the first model included.
+        state.DefaultModel = "newer";
+        model.CheckSavedChatGPTModel();
+        Assert.Equal("newer", state.DefaultModel);
     }
 
     [Fact]
@@ -602,6 +719,51 @@ public class ResponseParsingTests
         Assert.Throws<AIException>(() => GeminiProvider.Parse(JsonNode.Parse("""{"promptFeedback":{"blockReason":"SAFETY"}}""")!.AsObject()));
     }
 
+    [Theory]
+    [InlineData("True.", "True.\n\nSources: nasa.gov, esa.int, space.com")]
+    [InlineData("True, says nasa.gov.", "True, says nasa.gov.")]
+    [InlineData("True.\nhttps://example.com/moon", "True.\nhttps://example.com/moon")]
+    public void GeminiAnswerFromTheWebNamesItsSources(string text, string expected)
+    {
+        var chunks = new JsonArray([.. new[] { "nasa.gov", "nasa.gov", "esa.int", "space.com", "wikipedia.org" }.Select(title =>
+            (JsonNode)new JsonObject { ["web"] = new JsonObject { ["uri"] = "https://vertexaisearch.cloud.google.com/x", ["title"] = title } })]);
+        var obj = new JsonObject
+        {
+            ["candidates"] = new JsonArray(new JsonObject
+            {
+                ["finishReason"] = "STOP",
+                ["content"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = text }) },
+                ["groundingMetadata"] = new JsonObject { ["groundingChunks"] = chunks },
+            }),
+        };
+        Assert.Equal(expected, GeminiProvider.Parse(obj));
+    }
+
+    [Fact]
+    public void SlowRequestsGetTheLongTimeout()
+    {
+        var quick = new AIRequest("", "text", "m", "");
+        Assert.False(quick.IsSlow);
+        Assert.False((quick with { ReasoningEffort = "low" }).IsSlow);
+        Assert.True((quick with { WebSearch = true }).IsSlow);
+        Assert.True((quick with { ReasoningEffort = "high" }).IsSlow);
+        Assert.True((quick with { Input = new string('a', 5000) }).IsSlow);
+        Assert.True(Http.ClientFor(quick with { WebSearch = true }).Timeout > Http.ClientFor(quick).Timeout);
+    }
+
+    [Fact]
+    public void AnAnswerThatFailsHalfwayIsNotCalledHttp200() =>
+        Assert.Equal("OpenAI couldn't finish the answer: The model stopped",
+            AIException.Http("OpenAI", 200, "server_error", "The model stopped").Message);
+
+    [Fact]
+    public void CurrentClaudeModelsHaveAFallback()
+    {
+        Assert.Superset(new HashSet<string> { "claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5" },
+            AnthropicProvider.FallbackModels.ToHashSet());
+        Assert.DoesNotContain("claude-haiku-5-5", AnthropicProvider.FallbackModels);
+    }
+
     [Fact]
     public void ErrorBodiesFromAllProviders()
     {
@@ -696,7 +858,10 @@ public class ChatGPTAuthTests
         var response = await client.GetAsync(
             $"http://127.0.0.1:{server.Port}/auth/callback?code=abc&state=xyz&client_id=oaiapp_123&scope=openid+email&e=%C3%A9");
         Assert.Equal(200, (int)response.StatusCode);
-        Assert.Contains("signed in", await response.Content.ReadAsStringAsync());
+        // The code is not exchanged yet, so the page can't say the user is signed in.
+        var page = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Return to HotkeyAI", page);
+        Assert.DoesNotContain("signed in", page);
 
         var result = await parameters;
         Assert.Equal("abc", result["code"]);
@@ -704,6 +869,106 @@ public class ChatGPTAuthTests
         Assert.Equal("oaiapp_123", result["client_id"]);
         Assert.Equal("openid email", result["scope"]);
         Assert.Equal("é", result["e"]);
+    }
+
+    [Fact]
+    public async Task ARedirectWithAnotherStateDoesNotEndTheSignIn()
+    {
+        using var server = LoopbackServer.Start(0, "/auth/callback", "expected");
+        var parameters = server.WaitForCallbackAsync(TimeSpan.FromSeconds(10));
+        using var client = new HttpClient();
+        var address = $"http://127.0.0.1:{server.Port}/auth/callback?";
+        foreach (var query in new[] { "code=evil&state=other", "code=evil", "error=access_denied&state=old" })
+            Assert.Equal(400, (int)(await client.GetAsync(address + query)).StatusCode);
+        Assert.False(parameters.IsCompleted);
+        Assert.Equal(200, (int)(await client.GetAsync(address + "code=good&state=expected")).StatusCode);
+        Assert.Equal("good", (await parameters)["code"]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARefreshDoesNotUndoASignOut(bool refreshFails)
+    {
+        using var tokens = new TokenServer(refreshFails
+            ? (400, """{"error":"invalid_grant"}""")
+            : (200, """{"access_token":"new","refresh_token":"new-r","expires_in":3600}"""));
+        var secrets = new MemorySecretStore();
+        var auth = SignedIn(secrets, tokens);
+        var token = auth.ValidAccessTokenAsync();
+        await tokens.Asked;
+        await auth.SignOutAsync();
+        tokens.Answer();
+        await Assert.ThrowsAsync<AIException>(() => token);
+        Assert.Equal(SignInPhase.SignedOut, auth.Phase);
+        Assert.Null(secrets.Get("chatgpt.session"));
+    }
+
+    [Fact]
+    public async Task ARefreshIsSavedWhileSignedIn()
+    {
+        using var tokens = new TokenServer((200, """{"access_token":"new","refresh_token":"new-r","expires_in":3600}"""));
+        var secrets = new MemorySecretStore();
+        var auth = SignedIn(secrets, tokens);
+        tokens.Answer();
+        Assert.Equal("new", await auth.ValidAccessTokenAsync());
+        Assert.Equal(SignInPhase.SignedIn, auth.Phase);
+        Assert.Contains("new-r", Encoding.UTF8.GetString(secrets.Get("chatgpt.session")!));
+    }
+
+    private static ChatGPTAuth SignedIn(MemorySecretStore secrets, TokenServer tokens)
+    {
+        var values = new Values();
+        values.SetValue("chatgpt.clientID", "client");
+        secrets.Set("chatgpt.session", JsonSerializer.SerializeToUtf8Bytes(new ChatGPTSession("old", "old-r", null,
+            DateTimeOffset.UtcNow.AddMinutes(-5), "openid " + ChatGPTAuth.PlanScope, "me@example.com")));
+        return new ChatGPTAuth(secrets, values) { TokenEndpoint = tokens.Url + "token", DiscoveryEndpoint = tokens.Url + "discovery" };
+    }
+
+    /// Stands in for auth.openai.com: answers a token request when told to, everything else with 404.
+    private sealed class TokenServer : IDisposable
+    {
+        private readonly System.Net.HttpListener _http = new();
+        private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public string Url { get; }
+        public Task Asked => _asked.Task;
+        public void Answer() => _answer.TrySetResult();
+
+        public TokenServer((int Status, string Body) reply)
+        {
+            using (var free = new TcpListener(System.Net.IPAddress.Loopback, 0))
+            {
+                free.Start();
+                Url = $"http://127.0.0.1:{((System.Net.IPEndPoint)free.LocalEndpoint).Port}/";
+            }
+            _http.Prefixes.Add(Url);
+            _http.Start();
+            _ = Task.Run(async () =>
+            {
+                while (true)
+                {
+                    System.Net.HttpListenerContext context;
+                    try { context = await _http.GetContextAsync(); }
+                    catch (Exception) { return; } // stopped
+                    _ = Task.Run(async () =>
+                    {
+                        var isToken = context.Request.Url!.AbsolutePath == "/token";
+                        if (isToken)
+                        {
+                            _asked.TrySetResult();
+                            await _answer.Task;
+                        }
+                        context.Response.StatusCode = isToken ? reply.Status : 404;
+                        if (isToken) context.Response.OutputStream.Write(Encoding.UTF8.GetBytes(reply.Body));
+                        context.Response.Close();
+                    });
+                }
+            });
+        }
+
+        public void Dispose() => _http.Close();
     }
 
     [Fact]

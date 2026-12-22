@@ -20,7 +20,17 @@ final class AppState {
         actions.map { "\($0.id)|\($0.enabled)|\($0.shortcut?.keyCode ?? 0)|\($0.shortcut?.modifiers ?? 0)" }
     }
     var defaultProvider: ProviderKind {
-        didSet { UserDefaults.standard.set(defaultProvider.rawValue, forKey: Keys.defaultProvider) }
+        didSet {
+            UserDefaults.standard.set(defaultProvider.rawValue, forKey: Keys.defaultProvider)
+            // Actions that follow the default have moved to another provider: their models don't exist there.
+            guard defaultProvider != oldValue,
+                  actions.contains(where: { $0.provider == nil && !$0.model.isEmpty }) else { return }
+            actions = actions.map { action in
+                var action = action
+                if action.provider == nil { action.model = "" }
+                return action
+            }
+        }
     }
     /// Default model per provider (keyed by ProviderKind.rawValue).
     var providerModels: [String: String] {
@@ -49,9 +59,15 @@ final class AppState {
 
     private enum Keys {
         static let actions = "actions.v1"
+        /// A copy of saved actions that couldn't all be read, so they aren't lost for good.
+        static let unreadableActions = "actions.v1.unreadable"
         // v2: Apple Intelligence became the default; earlier saved choices are not carried over.
         static let defaultProvider = "defaultProvider.v2"
+        /// Apple Intelligence was the default without the user choosing it (see initialProvider).
+        static let appleWasDefault = "appleWasDefault.v1"
         static let providerModels = "providerModels"
+        /// The saved ChatGPT model was checked once (see modelToKeep).
+        static let chatGPTModelChecked = "chatGPTModelChecked.v1"
         static let showHUD = "showHUD"
         static let onboarded = "onboarded.v1"
         /// Keys of the built-in actions saved actions have been given (DefaultPrompts.builtIns).
@@ -60,8 +76,11 @@ final class AppState {
 
     private init() {
         let defaults = UserDefaults.standard
-        if let data = defaults.data(forKey: Keys.actions),
-           var saved = try? JSONDecoder().decode([HotkeyAction].self, from: data) {
+        let data = defaults.data(forKey: Keys.actions)
+        let decoded = data.flatMap(HotkeyAction.decodeList)
+        if let data, decoded?.damaged ?? true { defaults.set(data, forKey: Keys.unreadableActions) }
+        if let decoded, !(decoded.damaged && decoded.actions.isEmpty) {
+            var saved = decoded.actions
             // Built-in actions added in an update reach people who have changed their actions too.
             let given = defaults.stringArray(forKey: Keys.builtInsGiven).map(Set.init) ?? DefaultPrompts.firstBuiltInKeys
             let count = saved.count
@@ -76,8 +95,11 @@ final class AppState {
             actions = DefaultPrompts.defaultActions
             defaults.set(DefaultPrompts.builtIns.map(\.key).sorted(), forKey: Keys.builtInsGiven)
         }
-        defaultProvider = Self.initialProvider(saved: defaults.string(forKey: Keys.defaultProvider),
-                                               appleAvailable: AppleProvider.isAvailable)
+        let provider = Self.initialProvider(saved: defaults.string(forKey: Keys.defaultProvider),
+                                            appleAvailable: AppleProvider.isAvailable || AppleProvider.isGettingReady,
+                                            appleWasDefault: defaults.bool(forKey: Keys.appleWasDefault))
+        defaultProvider = provider
+        if provider == .apple { defaults.set(true, forKey: Keys.appleWasDefault) }
         providerModels = defaults.dictionary(forKey: Keys.providerModels) as? [String: String] ?? [:]
         showHUD = defaults.object(forKey: Keys.showHUD) as? Bool ?? true
         for kind in ProviderKind.allCases where kind.usesAPIKey {
@@ -88,8 +110,11 @@ final class AppState {
     /// The provider the user chose; until they choose, Apple Intelligence where this Mac has it
     /// (macOS 26, Apple silicon, turned on), otherwise ChatGPT, as on Windows: its error asks the
     /// user to sign in, which is something they can do, unlike "requires macOS 26".
-    nonisolated static func initialProvider(saved: String?, appleAvailable: Bool) -> ProviderKind {
-        saved.flatMap(ProviderKind.init(rawValue:)) ?? (appleAvailable ? .apple : .chatGPT)
+    /// Once it has been Apple Intelligence it stays so, even when it can't run right now (turned off,
+    /// its model downloading): text the user expects to stay on the Mac must not start going to OpenAI.
+    nonisolated static func initialProvider(saved: String?, appleAvailable: Bool,
+                                            appleWasDefault: Bool = false) -> ProviderKind {
+        saved.flatMap(ProviderKind.init(rawValue:)) ?? (appleAvailable || appleWasDefault ? .apple : .chatGPT)
     }
 
     var isFirstLaunch: Bool { !UserDefaults.standard.bool(forKey: Keys.onboarded) }
@@ -140,7 +165,28 @@ final class AppState {
 
     func defaultModel(for kind: ProviderKind) -> String {
         let saved = providerModels[kind.rawValue] ?? ""
-        return saved.isEmpty ? kind.builtInModel : saved
+        guard saved.isEmpty else { return saved }
+        // ChatGPT's models depend on the account, so its first one is the default. It isn't saved:
+        // when OpenAI retires it, the next first one takes its place.
+        return kind == .chatGPT ? modelLists[kind]?.first?.id ?? "" : kind.builtInModel
+    }
+
+    /// Up to 1.0 the first ChatGPT model was saved as if the user had chosen it. Such a choice, and
+    /// one that is no longer offered, becomes "no choice"; another model the user did choose.
+    nonisolated static func modelToKeep(_ saved: String, offered: [ModelInfo]) -> String {
+        saved == offered.first?.id || !offered.contains { $0.id == saved } ? "" : saved
+    }
+
+    /// The models belong to the signed-in account: forget them when it changes.
+    func signInToChatGPT(requestConsent: Bool = false) async {
+        await chatGPT.signIn(requestConsent: requestConsent)
+        modelLists[.chatGPT] = nil
+        if chatGPT.phase == .signedIn && chatGPT.planUsageGranted { try? await loadModels(for: .chatGPT) }
+    }
+
+    func signOutOfChatGPT() async {
+        modelLists[.chatGPT] = nil
+        await chatGPT.signOut()
     }
 
     func provider(for kind: ProviderKind) throws -> AIProvider {
@@ -162,10 +208,15 @@ final class AppState {
     func loadModels(for kind: ProviderKind) async throws {
         let models = try await provider(for: kind).listModels()
         modelLists[kind] = models
-        if kind == .chatGPT, (providerModels[kind.rawValue] ?? "").isEmpty, let first = models.first {
-            providerModels[kind.rawValue] = first.id
+        if kind == .chatGPT && !models.isEmpty && !chatGPTModelChecked {
+            if let saved = providerModels[kind.rawValue], !saved.isEmpty {
+                providerModels[kind.rawValue] = Self.modelToKeep(saved, offered: models)
+            }
+            UserDefaults.standard.set(true, forKey: Keys.chatGPTModelChecked)
         }
     }
+
+    private var chatGPTModelChecked: Bool { UserDefaults.standard.bool(forKey: Keys.chatGPTModelChecked) }
 
     // MARK: Running actions
 
@@ -178,10 +229,12 @@ final class AppState {
                 + "In Settings → Actions, choose ChatGPT, OpenAI, Claude or Gemini for it, or turn off “Search the web”.")
         }
         var model = action.model.trimmingCharacters(in: .whitespaces)
-        if model.isEmpty { model = defaultModel(for: kind) }
-        if model.isEmpty && kind == .chatGPT {
-            try await loadModels(for: .chatGPT)
-            model = defaultModel(for: .chatGPT)
+        if model.isEmpty {
+            model = defaultModel(for: kind)
+            if kind == .chatGPT && (model.isEmpty || !chatGPTModelChecked) {
+                do { try await loadModels(for: .chatGPT) } catch where !model.isEmpty { /* the saved model may still work */ }
+                model = defaultModel(for: .chatGPT)
+            }
         }
         guard !model.isEmpty else {
             throw AIError.notConfigured("Choose a \(kind.shortName) model in Settings → AI Providers.")

@@ -39,15 +39,21 @@ public partial class ProvidersPage : UserControl, INotifyPropertyChanged
         _model = model;
         model.RefreshOnDeviceStatus();
         ProviderChoices = ChoicesFor(model);
+        var chatGPT = model.Providers[ProviderKind.ChatGPT];
         // The window is made anew each time it opens: listen only while the page is shown.
         Loaded += (_, _) =>
         {
             model.PropertyChanged += OnModelChanged;
+            chatGPT.PropertyChanged += OnChatGPTChanged;
+            ShowChatGPTHint();
             if (ProviderChoices.Count != model.ProviderChoices(model.DefaultProvider).Count) ProviderChoices = ChoicesFor(model);
         };
-        Unloaded += (_, _) => model.PropertyChanged -= OnModelChanged;
+        Unloaded += (_, _) =>
+        {
+            model.PropertyChanged -= OnModelChanged;
+            chatGPT.PropertyChanged -= OnChatGPTChanged;
+        };
         DataContext = this;
-        var chatGPT = model.Providers[ProviderKind.ChatGPT];
         ChatGPTModel.Provider = chatGPT;
         ChatGPTModel.SetBinding(ModelPicker.TextProperty, new Binding(nameof(ProviderState.DefaultModel)) { Source = chatGPT });
     }
@@ -57,6 +63,14 @@ public partial class ProvidersPage : UserControl, INotifyPropertyChanged
     {
         if (e.PropertyName == nameof(AppModel.HasOnDeviceModel)) ProviderChoices = ChoicesFor(_model);
     }
+
+    private void OnChatGPTChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ProviderState.Models)) ShowChatGPTHint();
+    }
+
+    private void ShowChatGPTHint() => ChatGPTModel.Hint = "Used by actions that don't name a model."
+        + (_model.Providers[ProviderKind.ChatGPT].Models is [var first, ..] ? $" Leave empty to use {first.Id}." : "");
 
     private static List<Choice> ChoicesFor(AppModel model) =>
         model.ProviderChoices(model.DefaultProvider).Select(k => new Choice(k, k.DisplayName())).ToList();

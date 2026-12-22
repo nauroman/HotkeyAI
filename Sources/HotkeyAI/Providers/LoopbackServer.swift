@@ -23,19 +23,23 @@ final class LoopbackServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "HotkeyAI.loopback")
     private let lock = NSLock()
     private let path: String
+    private let state: String?
     private var callbackContinuation: CheckedContinuation<[String: String], Error>?
     private var result: Result<[String: String], Error>?
     private(set) var port: UInt16 = 0
     private var readyReported = false
 
-    static func start(port: UInt16, path: String) async throws -> LoopbackServer {
-        let server = try LoopbackServer(port: port, path: path)
+    /// With `state`, only a redirect that carries it counts: any web page can open this address, and
+    /// so can a tab left from an earlier sign-in, and neither may end the one under way.
+    static func start(port: UInt16, path: String, state: String? = nil) async throws -> LoopbackServer {
+        let server = try LoopbackServer(port: port, path: path, state: state)
         try await server.waitUntilReady(requestedPort: port)
         return server
     }
 
-    private init(port: UInt16, path: String) throws {
+    private init(port: UInt16, path: String, state: String?) throws {
         self.path = path
+        self.state = state
         let params = NWParameters.tcp
         params.requiredInterfaceType = .loopback
         params.allowLocalEndpointReuse = true
@@ -129,11 +133,17 @@ final class LoopbackServer: @unchecked Sendable {
            components.path == path {
             var params: [String: String] = [:]
             for item in components.queryItems ?? [] { params[item.name] = item.value ?? "" }
-            status = "200 OK"
-            body = params["error"] == nil
-                ? "<h2>You're signed in.</h2><p>You can close this tab and return to HotkeyAI.</p>"
-                : "<h2>Sign-in was not completed.</h2><p>You can close this tab and return to HotkeyAI.</p>"
-            finish(.success(params))
+            if let state, params["state"] != state {
+                status = "400 Bad Request"
+                body = "<h2>This sign-in page is out of date.</h2><p>Return to HotkeyAI and sign in from there.</p>"
+            } else {
+                status = "200 OK"
+                // Not "You're signed in" yet: HotkeyAI still exchanges the code, and that can fail.
+                body = params["error"] == nil
+                    ? "<h2>Return to HotkeyAI.</h2><p>It is finishing the sign-in. You can close this tab.</p>"
+                    : "<h2>Sign-in was not completed.</h2><p>You can close this tab and return to HotkeyAI.</p>"
+                finish(.success(params))
+            }
         }
         let html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>HotkeyAI</title>"
             + "<style>body{font:15px -apple-system,sans-serif;margin:15vh auto;max-width:28em;text-align:center}</style>"

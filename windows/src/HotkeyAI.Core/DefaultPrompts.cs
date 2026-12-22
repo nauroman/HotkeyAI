@@ -419,11 +419,11 @@ public static class DefaultPrompts
     /// Sample text for an action's "Try it" box.
     public static string SampleText(HotkeyAction action) => Lf(action.Prompt) switch
     {
-        var p when p == Lf(DoWhatItSays) => "напиши коллеге, что встреча переносится на пятницу, 15:00",
-        var p when p == Lf(FactCheck) => "Луна находится примерно в 38 000 км от Земли, а свет Солнца летит до нас около 8 минут.",
-        var p when p == Lf(WriteJoke) => "понедельник и кофе",
-        var p when p == Lf(WritePoem) => "первый снег в городе",
-        _ => "мне кажеться, идея хорошая но детали надо абсудить заранее.",
+        var p when p == Lf(DoWhatItSays) => "tell the team the meeting moves to Friday at 3 pm",
+        var p when p == Lf(FactCheck) => "The Moon is about 38,000 km from Earth, and sunlight takes about 8 minutes to reach us.",
+        var p when p == Lf(WriteJoke) => "Monday and coffee",
+        var p when p == Lf(WritePoem) => "the first snow in the city",
+        _ => "hi team, we has two ideas for the launch and i thinks they is worth discussing tomorow",
     };
 
     public static HotkeyAction NewAction() => new() { Name = "New action", Prompt = Lf(NewActionPrompt) };

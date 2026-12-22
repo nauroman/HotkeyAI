@@ -1,9 +1,8 @@
 # Microsoft Store submission — HotkeyAI for Windows
 
 First release 1.0.0 (2026-11-24). Update 1.0.1 (section 10) went to certification on 2026-11-25.
-1.0.5 (section 14, Windows AI) is in the Store since December 2026. Next update: **1.0.6**, see
-section 15 (the new icon). For the one after it, add a section after 15 and raise `<Version>` first
-(section 2).
+1.0.5 (section 14, Windows AI) and 1.0.6 (section 15, the new icon) are in the Store since
+December 2026. For the next update, add a section after 15 and raise `<Version>` first (section 2).
 
 Everything to paste into Partner Center. Publisher account: the one that already
 publishes ReasonKey and Arrow Keys. Field lengths are checked by `windows/store/check-listing.py`.

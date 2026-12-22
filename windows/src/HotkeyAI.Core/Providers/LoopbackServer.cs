@@ -18,22 +18,26 @@ public sealed class LoopbackServer : IDisposable
 {
     private readonly TcpListener _listener;
     private readonly string _path;
+    private readonly string? _state;
     private readonly CancellationTokenSource _stop = new();
     private readonly TaskCompletionSource<Dictionary<string, string>> _result =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public int Port { get; }
 
-    private LoopbackServer(TcpListener listener, string path)
+    private LoopbackServer(TcpListener listener, string path, string? state)
     {
         _listener = listener;
         _path = path;
+        _state = state;
         Port = ((IPEndPoint)listener.LocalEndpoint).Port;
         _ = AcceptLoopAsync();
     }
 
-    /// Starts listening on `port` (0 = any free port).
-    public static LoopbackServer Start(int port, string path)
+    /// Starts listening on `port` (0 = any free port). With `state`, only a redirect that carries it
+    /// counts: any web page can open this address, and so can a tab left from an earlier sign-in, and
+    /// neither may end the one under way.
+    public static LoopbackServer Start(int port, string path, string? state = null)
     {
         var listener = new TcpListener(IPAddress.Loopback, port);
         // Don't share the port with another process (Windows' SO_REUSEADDR would allow that).
@@ -48,7 +52,7 @@ public sealed class LoopbackServer : IDisposable
             throw new LoopbackException(LoopbackError.PortUnavailable,
                 $"Port {port} on this PC is busy. Quit the app using it and try again.");
         }
-        return new LoopbackServer(listener, path);
+        return new LoopbackServer(listener, path, state);
     }
 
     /// Waits for the browser to hit the callback path; returns its query parameters.
@@ -124,11 +128,20 @@ public sealed class LoopbackServer : IDisposable
             if (path == _path)
             {
                 var query = ParseQuery(q < 0 ? "" : target[(q + 1)..]);
-                status = "200 OK";
-                body = query.ContainsKey("error")
-                    ? "<h2>Sign-in was not completed.</h2><p>You can close this tab and return to HotkeyAI.</p>"
-                    : "<h2>You're signed in.</h2><p>You can close this tab and return to HotkeyAI.</p>";
-                _result.TrySetResult(query);
+                if (_state is not null && query.GetValueOrDefault("state") != _state)
+                {
+                    status = "400 Bad Request";
+                    body = "<h2>This sign-in page is out of date.</h2><p>Return to HotkeyAI and sign in from there.</p>";
+                }
+                else
+                {
+                    status = "200 OK";
+                    // Not "You're signed in" yet: HotkeyAI still exchanges the code, and that can fail.
+                    body = query.ContainsKey("error")
+                        ? "<h2>Sign-in was not completed.</h2><p>You can close this tab and return to HotkeyAI.</p>"
+                        : "<h2>Return to HotkeyAI.</h2><p>It is finishing the sign-in. You can close this tab.</p>";
+                    _result.TrySetResult(query);
+                }
             }
         }
         var html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>HotkeyAI</title>"

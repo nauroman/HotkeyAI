@@ -36,6 +36,17 @@ struct GeminiProvider: AIProvider {
             .joined()
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw AIError.empty }
+        // Answers built on Google Search must show their sources; add them if the text has none. By
+        // name: Gemini's links are long temporary redirects through Google, not the pages' addresses.
+        let chunks = (candidate["groundingMetadata"] as? [String: Any])?["groundingChunks"] as? [[String: Any]] ?? []
+        var sources: [String] = []
+        for chunk in chunks {
+            if let title = (chunk["web"] as? [String: Any])?["title"] as? String, !title.isEmpty,
+               !sources.contains(title) { sources.append(title) }
+        }
+        if !sources.isEmpty && !text.contains("http") && !sources.contains(where: text.contains) {
+            return text + "\n\nSources: " + sources.prefix(3).joined(separator: ", ")
+        }
         return text
     }
 

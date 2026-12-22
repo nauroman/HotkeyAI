@@ -76,7 +76,7 @@ private struct ChatGPTSection: View {
         LabeledContent("Account") {
             switch auth.phase {
             case .signedOut:
-                Button("Sign in with ChatGPT…") { Task { await auth.signIn() } }
+                Button("Sign in with ChatGPT…") { Task { await state.signInToChatGPT() } }
             case .waitingForBrowser:
                 HStack {
                     ProgressView().controlSize(.small)
@@ -86,7 +86,7 @@ private struct ChatGPTSection: View {
             case .signedIn:
                 HStack {
                     Text(ScreenshotMode.isOn ? "Signed in" : (auth.email ?? "Signed in"))
-                    Button("Sign out") { Task { await auth.signOut() } }
+                    Button("Sign out") { Task { await state.signOutOfChatGPT() } }
                 }
             }
         }
@@ -95,10 +95,10 @@ private struct ChatGPTSection: View {
                 if auth.planUsageGranted {
                     Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 } else {
-                    Button("Allow plan usage…") { Task { await auth.signIn(requestConsent: true) } }
+                    Button("Allow plan usage…") { Task { await state.signInToChatGPT(requestConsent: true) } }
                 }
             }
-            ModelField(kind: .chatGPT, model: modelBinding(.chatGPT), placeholder: "Choose a model", label: "Default model")
+            ModelField(kind: .chatGPT, model: modelBinding(.chatGPT), placeholder: modelPlaceholder, label: "Default model")
             Link("Manage HotkeyAI's usage limit on chatgpt.com", destination: ChatGPTAuth.manageUsageURL)
                 .font(.callout)
         }
@@ -107,6 +107,10 @@ private struct ChatGPTSection: View {
         }
         Text("Uses your ChatGPT Plus or Pro plan instead of an API key. You choose how much of your weekly usage HotkeyAI may spend.")
             .font(.caption).foregroundStyle(.secondary)
+    }
+
+    private var modelPlaceholder: String {
+        state.modelLists[.chatGPT]?.first.map { "Default: \($0.id)" } ?? "Choose a model"
     }
 
     private func modelBinding(_ kind: ProviderKind) -> Binding<String> {

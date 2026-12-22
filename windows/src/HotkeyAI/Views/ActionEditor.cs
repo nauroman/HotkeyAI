@@ -22,6 +22,7 @@ public sealed class ActionEditor : ObservableObject, IDisposable
         action.PropertyChanged += OnChanged;
         model.PropertyChanged += OnChanged;
         model.Actions.CollectionChanged += OnCollectionChanged;
+        model.Providers[ProviderKind.ChatGPT].PropertyChanged += OnChatGPTChanged;
     }
 
     public void Dispose()
@@ -29,6 +30,13 @@ public sealed class ActionEditor : ObservableObject, IDisposable
         Action.PropertyChanged -= OnChanged;
         _model.PropertyChanged -= OnChanged;
         _model.Actions.CollectionChanged -= OnCollectionChanged;
+        _model.Providers[ProviderKind.ChatGPT].PropertyChanged -= OnChatGPTChanged;
+    }
+
+    /// Its default model is known only once the account's models are loaded.
+    private void OnChatGPTChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ProviderState.Models) or nameof(ProviderState.DefaultModel)) OnPropertyChanged(nameof(ModelHint));
     }
 
     private void OnCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
@@ -72,7 +80,7 @@ public sealed class ActionEditor : ObservableObject, IDisposable
     public string ProviderChoice
     {
         get => Action.ProviderId ?? "";
-        set => Action.ProviderId = string.IsNullOrEmpty(value) ? null : value;
+        set => _model.SetProvider(Action, string.IsNullOrEmpty(value) ? null : value);
     }
 
     private static readonly IReadOnlyList<Choice> Captures =

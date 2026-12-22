@@ -299,11 +299,11 @@ enum DefaultPrompts {
     /// Sample text for an action's "Try it" box.
     static func sampleText(for action: HotkeyAction) -> String {
         switch action.prompt {
-        case doWhatItSays: return "напиши коллеге, что встреча переносится на пятницу, 15:00"
-        case factCheck: return "Луна находится примерно в 38 000 км от Земли, а свет Солнца летит до нас около 8 минут."
-        case writeJoke: return "понедельник и кофе"
-        case writePoem: return "первый снег в городе"
-        default: return "мне кажеться, идея хорошая но детали надо абсудить заранее."
+        case doWhatItSays: return "tell the team the meeting moves to Friday at 3 pm"
+        case factCheck: return "The Moon is about 38,000 km from Earth, and sunlight takes about 8 minutes to reach us."
+        case writeJoke: return "Monday and coffee"
+        case writePoem: return "the first snow in the city"
+        default: return "hi team, we has two ideas for the launch and i thinks they is worth discussing tomorow"
         }
     }
 
